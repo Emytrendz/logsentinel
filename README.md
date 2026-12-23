@@ -1,3 +1,5 @@
+<p align="center"><img src="https://raw.githubusercontent.com/Emytrendz/logsentinel/main/assets/banner.png" alt="LogSentinel banner" width="100%"></p>
+
 # logsentinel
 
 **Detect the attacker in your auth logs with one command.** 8 detectors over Linux `auth.log` - brute force, success-after-fail compromises, root probes, username fishing, sudo escalation, odd-hours logins, first-time source IPs. Severity-weighted scoring, SARIF for CI, and a built-in synthetic "night of the attack" generator so every number below is reproducible offline. Zero dependencies, reads plain files, nothing leaves your machine.
