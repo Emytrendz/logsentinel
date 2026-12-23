@@ -1,0 +1,79 @@
+name: release
+
+# Cuts a GitHub Release named after the version in pyproject.toml, with the
+# matching Changelog bullet from README.md as its body. Idempotent: if the
+# release already exists nothing happens. Runs on the runner's own token, so
+# it needs no personal access token anywhere.
+on:
+  push:
+    branches: [main]
+    paths:
+      - pyproject.toml
+      - .github/workflows/release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the version
+        id: ver
+        run: |
+          TAG=$(python3 - <<'PY'
+          import pathlib, re
+          text = pathlib.Path("pyproject.toml").read_text()
+          print("v" + re.search(r'^version\s*=\s*"([^"]+)"', text, re.M).group(1))
+          PY
+          )
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Already released?
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${{ steps.ver.outputs.tag }}" >/dev/null 2>&1; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Release notes from the Changelog
+        if: steps.gate.outputs.skip == 'false'
+        run: |
+          python3 - "${{ steps.ver.outputs.version }}" > notes.md <<'PY'
+          import pathlib, re, sys
+          version = sys.argv[1]
+          lines = pathlib.Path("README.md").read_text().splitlines()
+          start = None
+          for i, line in enumerate(lines):
+              if line.startswith(f"- **{version}**"):
+                  start = i
+                  break
+          if start is None:
+              print(f"Release {version}.")
+              raise SystemExit
+          body = [lines[start].split("**", 2)[2].lstrip(" -")]
+          for line in lines[start + 1:]:
+              if line.startswith("- **") or not line.strip():
+                  break
+              body.append(line.strip())
+          print("\n".join(body))
+          PY
+          cat notes.md
+
+      - name: Create the tag and release
+        if: steps.gate.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.ver.outputs.tag }}" \
+            --target "$GITHUB_SHA" \
+            --title "logsentinel ${{ steps.ver.outputs.tag }}" \
+            --notes-file notes.md
