@@ -1,4 +1,4 @@
-<p align="center"><img src="https://raw.githubusercontent.com/Emytrendz/logsentinel/main/assets/banner.png" alt="LogSentinel banner" width="100%"></p>
+<p align="center"><img src="assets/banner.png" alt="LogSentinel banner" width="100%"></p>
 
 # logsentinel
 
