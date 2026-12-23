@@ -1,0 +1,11 @@
+host,events,findings,critical,high,medium,low,score,grade,verdict
+web01,19,1,0,0,0,1,97,A,quiet - nothing anomalous
+bastion01,30,6,2,1,0,3,26,F,under active attack
+ci-runner,22,1,0,0,1,0,92,A,quiet - nothing anomalous
+db-primary,19,2,0,1,1,0,77,B,minor anomalies - skim the lows
+homelab-nas,7,1,0,0,0,1,97,A,quiet - nothing anomalous
+dev-laptop,12,4,1,0,0,3,66,C,suspicious activity present
+mail-relay,32,0,0,0,0,0,100,A,quiet - nothing anomalous
+k8s-node,27,1,0,0,1,0,92,A,quiet - nothing anomalous
+jump-host,10,1,0,0,0,1,97,A,quiet - nothing anomalous
+archive01,6,1,0,0,0,1,97,A,quiet - nothing anomalous
