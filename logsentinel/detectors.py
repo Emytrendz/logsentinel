@@ -30,6 +30,9 @@ DEFAULTS = {
     "sudo_fail_threshold": 3,
     "odd_start": 0,         # odd-hours window [start, end) in local hours
     "odd_end": 5,
+    "spray_window_min": 30,  # a spray is slower than a single-IP burst
+    "spray_min_failures": 20,
+    "spray_min_ips": 4,      # below this many sources it is a burst, not a spray
 }
 
 _EVIDENCE_CAP = 10
@@ -205,7 +208,7 @@ def detect_escalation(events, opts) -> list[dict]:
         findings.append(_finding(
             f"escalation-{user}", "escalation_to_root", "low",
             f"{user} ran {len(cmds)} root-level command(s) via sudo/su",
-            user, cmds, {"commands": [(c.get("details") or {}).get("command", "")[:80] for c in cmds[:5]]}))
+            user, cmds, {"commands": [ (c.get("details") or {}).get("command", "")[:80] for c in cmds[:5]]}))
     return findings
 
 
@@ -226,9 +229,63 @@ def detect_new_ip(events, opts) -> list[dict]:
     return findings
 
 
+def detect_distributed_failures(events, opts) -> list[dict]:
+    """Credential stuffing: many failures, many IPs, one account.
+
+    The per-IP detectors are structurally blind to this - three failures from
+    each of ten addresses never trips a burst. So aggregate the other way: group
+    failures by *account*, and flag a window where the failures are both numerous
+    and spread across sources, provided no single source is large enough to have
+    been caught on its own (that case belongs to ``brute_force``).
+
+    Thresholds are deliberately different from a burst: a spray is slower and
+    shallower per source, which is exactly why it works.
+    """
+    window = opts["spray_window_min"]
+    min_failures = opts["spray_min_failures"]
+    min_ips = opts["spray_min_ips"]
+    per_ip_cap = opts["fail_threshold"]
+
+    by_user: dict[str, list[dict]] = {}
+    for e in events:
+        if e["kind"] in (AUTH_FAIL, INVALID_USER) and e["user"] and e["src_ip"]:
+            by_user.setdefault(e["user"], []).append(e)
+
+    findings = []
+    limit = _dt.timedelta(minutes=window)
+    for user, fails in by_user.items():
+        best: list[dict] = []
+        for i, first in enumerate(fails):
+            run = [e for e in fails[i:] if e["ts"] - first["ts"] <= limit]
+            if len(run) > len(best):
+                best = run
+        if len(best) < min_failures:
+            continue
+
+        per_source: dict[str, int] = {}
+        for e in best:
+            per_source[e["src_ip"]] = per_source.get(e["src_ip"], 0) + 1
+        if len(per_source) < min_ips:
+            continue
+        if max(per_source.values()) >= per_ip_cap:
+            continue  # that single source is a burst; brute_force owns it
+
+        severity = "critical" if len(best) >= min_failures * 2 else "high"
+        findings.append(_finding(
+            f"spray-{user}", "distributed_failures", severity,
+            f"{len(best)} failed passwords for {user} from {len(per_source)} IPs "
+            f"in {window} min - credential stuffing",
+            user, best,
+            {"distinct_ips": len(per_source), "max_per_ip": max(per_source.values()),
+             "top_sources": sorted(per_source.items(), key=lambda kv: -kv[1])[:5]}))
+    return findings
+
+
 DETECTORS = [
     ("brute_force", detect_brute_force,
      "N failed passwords from one IP inside a sliding window"),
+    ("distributed_failures", detect_distributed_failures,
+     "many failures across many IPs against one account - credential stuffing"),
     ("user_enumeration", detect_user_enumeration,
      "many invalid-user probes from one IP - username fishing"),
     ("success_after_failures", detect_success_after_failures,
