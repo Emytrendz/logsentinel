@@ -17,18 +17,23 @@ SEV_MARK = {"critical": "CRITICAL", "high": "HIGH    ", "medium": "MEDIUM  ", "l
 
 
 def render_console(events: list[dict], findings: list[dict], summary: dict, meta: dict) -> str:
+    baseline = meta.get("baseline")
     lines = ["", "  LogSentinel  |  "
              f"{summary['total_events']} auth events  ->  {summary['findings']} finding(s)  "
              f"|  score {summary['score']}/100 ({summary['grade']})"]
     for sev, n in sorted(summary["by_severity"].items(), key=lambda kv: SEVERITY_ORDER.get(kv[0], 9)):
         lines.append(f"    {SEV_MARK.get(sev, sev):<9} {n}")
+    if baseline:
+        lines.append(f"    against {baseline}: {summary.get('new', 0)} new, "
+                     f"{summary['findings'] - summary.get('new', 0)} known")
     if not findings:
         lines.append("    nothing anomalous - the log is boring, which is the good outcome")
     lines.append(f"    verdict: {summary['verdict']}")
     lines.append("")
 
     for f in findings:
-        lines.append(f"  [{f['severity'].upper():<8}] {f['title']}")
+        mark = "NEW  " if baseline and f.get("new") else ""
+        lines.append(f"  [{f['severity'].upper():<8}] {mark}{f['title']}")
         lines.append(f"      id {f['id']}  |  {f['first_seen']} -> {f['last_seen']}  |  "
                      f"{f['count']} event(s)")
         for key, value in f["details"].items():
@@ -55,16 +60,26 @@ def render_markdown(events: list[dict], findings: list[dict], summary: dict, met
            f"Source: `{meta['source']}`  |  tool {meta['tool_version']}  |  "
            f"{meta['generated_at']}", ""]
 
+    baseline = meta.get("baseline")
+    if baseline:
+        out += [f"Baseline `{baseline}`: **{summary.get('new', 0)} new**, "
+                f"{summary['findings'] - summary.get('new', 0)} known.", ""]
+
     if findings:
-        out += ["| Severity | Finding | First seen | Last seen | Events |",
-                "| --- | --- | --- | --- | --- |"]
+        header = "| New | Severity | Finding | First seen | Last seen | Events |" if baseline \
+            else "| Severity | Finding | First seen | Last seen | Events |"
+        rule = "| --- | --- | --- | --- | --- | --- |" if baseline \
+            else "| --- | --- | --- | --- | --- |"
+        out += [header, rule]
         for f in findings:
-            out.append(f"| {f['severity']} | {f['title']} | {f['first_seen']} | "
+            cell = ("yes" if f.get("new") else "no") + " | " if baseline else ""
+            out.append(f"| {cell}{f['severity']} | {f['title']} | {f['first_seen']} | "
                        f"{f['last_seen']} | {f['count']} |")
         out.append("")
 
     for f in findings:
-        out += [f"## {f['severity'].upper()}: {f['title']}", "",
+        mark = "NEW - " if baseline and f.get("new") else ""
+        out += [f"## {mark}{f['severity'].upper()}: {f['title']}", "",
                 f"`{f['id']}`  |  detector `{f['detector']}`  |  {f['count']} event(s)  |  "
                 f"{f['first_seen']} -> {f['last_seen']}", ""]
         for key, value in f["details"].items():
@@ -149,9 +164,12 @@ def write_reports(events, findings, summary, meta, out_dir: str, formats: set[st
 
 
 def build_meta(source: str, options: dict) -> dict:
-    return {
+    meta = {
         "source": source,
         "tool_version": __version__,
         "generated_at": _dt.datetime.now().isoformat(timespec="seconds"),
         "options": {k: v for k, v in options.items() if v is not None},
     }
+    if options.get("baseline"):
+        meta["baseline"] = options["baseline"]
+    return meta
