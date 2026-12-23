@@ -2,7 +2,7 @@
 
 # logsentinel
 
-**Detect the attacker in your auth logs with one command.** 8 detectors over Linux `auth.log` - brute force, success-after-fail compromises, root probes, username fishing, sudo escalation, odd-hours logins, first-time source IPs. Severity-weighted scoring, SARIF for CI, a live dashboard, and a built-in synthetic "night of the attack" generator so every number below is reproducible offline. Zero dependencies, reads plain files, nothing leaves your machine.
+**Detect the attacker in your auth logs with one command.** 9 detectors over Linux `auth.log` - brute force, distributed credential stuffing, success-after-fail compromises, root probes, username fishing, sudo escalation, odd-hours logins, first-time source IPs. Severity-weighted scoring, SARIF for CI, a live dashboard, and a built-in synthetic "night of the attack" generator so every number below is reproducible offline. Zero dependencies, reads plain files, nothing leaves your machine.
 
 ```bash
 python -m logsentinel scan --authlog /var/log/auth.log
@@ -58,7 +58,7 @@ warns about when you do).
 ```bash
 git clone https://github.com/Emytrendz/logsentinel.git && cd logsentinel
 python -m logsentinel lab --out attack-night.log        # synthetic attack, offline
-python -m logsentinel scan --authlog attack-night.log   # watch all 8 detectors fire
+python -m logsentinel scan --authlog attack-night.log   # watch all 9 detectors fire
 python -m logsentinel serve --authlog attack-night.log  # ... or open it as a dashboard
 
 # your real log (classic syslog or rsyslog ISO, auto-detected per line)
@@ -80,6 +80,7 @@ python -m logsentinel scan --authlog auth.log \
 | Detector | Fires when | Severity |
 | --- | --- | --- |
 | `brute_force` | N failed passwords from one IP inside a sliding window (8 in 10 min; critical at 2x) | high / critical |
+| `distributed_failures` | many failures across many IPs against **one account** (20+ from 4+ sources, 30 min), only when no single IP is big enough to be a burst - credential stuffing | high / critical |
 | `success_after_failures` | a login from an IP with enough recent failures (3) - the compromise signature | critical |
 | `root_login` | any SSH as `root` (refused = high, accepted = critical) | high / critical |
 | `user_enumeration` | many invalid-user probes from one IP (10) | medium |
@@ -88,7 +89,32 @@ python -m logsentinel scan --authlog auth.log \
 | `new_source_ip` | a success from an IP the user never used in this log | low |
 | `escalation_to_root` | sudo/su commands reaching root | low |
 
+`brute_force` and `distributed_failures` ask opposite questions, and the tool needs both: the first looks at one source and counts, the second looks at one account and asks *how spread out* the noise is. A botnet that sends three attempts from each of forty addresses trips neither `brute_force` (no IP bursts) nor anything per-IP - it trips `distributed_failures`, because 120 failures against `admin` is loud even when every individual source is quiet. That detector exists because a ten-host experiment found the hole, not because the code looked thin: `simulations/results/ten-places.md` shows the host going from 100/A to 85/B when it landed.
+
 Every threshold is a documented guess about your traffic, which is why `list` prints them and every flag overrides one. The CI suite tests each detector twice: against its attack, and against the look-alike normal traffic that must **not** fire it (7 failures is a typo storm, one failure then success is Monday, hourly failures is a broken cron - none of these are brute force).
+
+## Recurring scans: baselines
+
+A scan that runs every hour reports the same six findings every hour, and a human learns to ignore all six. So findings carry stable ids, and a baseline turns the question into "what is new?":
+
+```bash
+# first run: record what is already true
+python -m logsentinel scan --authlog /var/log/auth.log --write-baseline .logsentinel.json
+
+# every run after: only new findings fail the build
+python -m logsentinel scan --authlog /var/log/auth.log \
+  --baseline .logsentinel.json --max-new 0
+```
+
+Reports mark each finding `new` or `known` (`NEW` in the console, a column in markdown, `"new": true` in JSON), and `serve --baseline` puts a **NEW** badge on the cards that changed - re-reading the baseline on every refresh, so you can promote a finding to "known" without restarting the dashboard.
+
+The baseline is deliberately plain JSON so it lives in a repo and is reviewable in a diff:
+
+```json
+{"tool": "logsentinel", "version": "1.2.0", "ids": ["bruteforce-45.155.205.233", "..."]}
+```
+
+Two honest caveats: a finding's id is built from what it detected (detector plus account or source), so a *worsening* of the same finding - the same attacker doubling down - does not read as new even though the count grew; and a missing baseline file means "everything is new", never an error, because the first run of a new job should not fail.
 
 ## How the score works
 
@@ -126,17 +152,35 @@ With `--formats sarif`, findings land in GitHub code scanning as annotations.
 - **UTC-ish assumptions.** Odd-hours detection uses the timestamps in the log; if your server logs in a timezone nobody on it lives in, the "odd hours" are odd for nobody.
 - **Classic syslog has no year.** Pass `--year`, or December quietly lands in the wrong year and your windows go strange.
 - **Score is triage, not forensics.** Deductions are linear and uncorrelated; five low findings from one noisy cron host read the same as five low findings from five hosts. Read the findings table, not the number alone.
+- **Aggregation has a blind spot too.** `distributed_failures` groups by account; a spray that rotates both source *and* username - one attempt per pair - stays under every threshold here. That is a job for identity-provider logs, not a host auth log, and pretending otherwise would be the dishonest option.
+- **Baselines hide drift by design.** A finding that was present at baseline time is never "new" again, even if it gets worse. Baseline the quiet, not the incident.
 - **The dashboard is for you, not your team.** Loopback only, no auth, no history: it re-scans one file on demand, and it does not persist anything.
+
+## Validated on ten hosts
+
+`simulations/ten_places.py` builds ten synthetic hosts - a bastion under real brute force, a drive-by on a laptop, a host whose only sin is a broken cron - and scans all ten with one set of defaults:
+
+| Host | What happened | Score | ...because |
+| --- | --- | --- | --- |
+| `bastion01` | brute force, then a login that lands | 26 F | a compromise is not noise |
+| `dev-laptop` | five misses, then a hit | 66 C | `success_after_failures` |
+| `mail-relay` | credential stuffing, 10 IPs | 85 B | only `distributed_failures` sees it |
+| `homelab-nas` | one human awake at 01:20 | 97 A | one low, and the low is true |
+| `k8s-node` | broken cron, one failure an hour | 92 A | looks like a burst, is not |
+
+Full table, per-host findings and the two places the tool is *blind* are in [`simulations/results/ten-places.md`](simulations/results/ten-places.md). Reproduce with `python simulations/ten_places.py`; the logs are deterministic and use RFC 5737 addresses.
 
 ## Changelog
 
+- **1.2.0** - `distributed_failures`: credential stuffing across many IPs against one account, the case per-IP detection cannot see (a ten-host experiment that scored a real spray 100/A is what shipped it). Baselines: `--write-baseline`, `--baseline`, `--max-new` for recurring scans, `"new"`/`"known"` in every report format, `NEW` badges in the dashboard. 96 tests.
 - **1.1.0** - `logsentinel serve`: a live loopback dashboard (score gauge, severity filter, evidence one click away), re-scanning the log on every request. `--host`/`--port`/`--refresh`/`--open`, loopback by default, no auth on purpose. 64 tests, including a live re-scan test that proves new log lines show up.
 - **1.0.0** - initial release: auth.log parser (classic syslog + rsyslog ISO, auto-detected per line), 8 detectors with configurable thresholds and tested negative cases, severity-weighted score (A-F), console/markdown/JSON/SARIF reports, `--min-score`/`--max-score` CI gates, deterministic synthetic attack-night generator. 49 tests.
 
 ## Roadmap
 
 - [ ] `journalctl` input (structured, no year guessing)
-- [ ] Multiple-file scans and `--baseline` diffing between runs (regressions become finding IDs)
+- [x] `--baseline` diffing between runs (regressions become finding IDs)
+- [ ] Multiple-file scans (`auth.log` plus rotated copies, one score)
 - [x] `logsentinel serve` - the report as a local dashboard, like the red-team harness
 - [ ] Per-user allowlists (`--allow deploy@203.0.113.5`) to silence known-good pairs
 - [ ] Windows EVTX input
