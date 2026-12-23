@@ -9,7 +9,7 @@ now be wrong, and the ways it is wrong are the interesting part.
 - Incidents caught by their expected detector: **20/26**
 - Benign hosts raising a high or critical finding: **2/24**
 - Benign hosts with no finding at all: 12/24
-- Mean score: 96 on benign, 84 on incident hosts
+- Mean score: 96 on benign, 83 on incident hosts
 
 ## The bug this corpus found
 
@@ -73,7 +73,7 @@ whole argument for labelling the corpus before scanning it.
 | `laptop-02` | 9 | 3 | 1/0/0/2 | **69** | C | incident | `success_after_failures` | yes |
 | `cache-02` | 23 | 1 | 0/1/0/0 | **85** | B | incident | `distributed_failures` | yes |
 | `nas-02` | 4 | 1 | 0/0/1/0 | **92** | A | incident | `odd_hours_login` | yes |
-| `slow-drip` | 99 | 0 | 0/0/0/0 | **100** | A | incident | `-` | MISS |
+| `slow-drip` | 99 | 1 | 0/1/0/0 | **85** | B | incident | `-` | MISS |
 | `rotate-all` | 40 | 0 | 0/0/0/0 | **100** | A | incident | `-` | MISS |
 | `enum-spread` | 40 | 0 | 0/0/0/0 | **100** | A | incident | `-` | MISS |
 | `patient-spray` | 33 | 0 | 0/0/0/0 | **100** | A | incident | `-` | MISS |
@@ -85,8 +85,8 @@ C/H/M/L = critical/high/medium/low findings. Score = 100 minus deductions (criti
 
 ## Grade distribution
 
-- **A**: 31 host(s)
-- **B**: 14 host(s)
+- **A**: 30 host(s)
+- **B**: 15 host(s)
 - **C**: 4 host(s)
 - **D**: 1 host(s)
 
@@ -99,7 +99,7 @@ C/H/M/L = critical/high/medium/low findings. Score = 100 minus deductions (criti
 
 **6 incident host(s) were missed or under-called.**
 
-- `slow-drip` - patient single source: 96 failures, one every 15 min. Findings: nothing (score 100, grade A).
+- `slow-drip` - patient single source: 96 failures, one every 15 min. Findings: `slow_spray` (score 85, grade B).
 - `rotate-all` - 40 attempts, 40 addresses, 40 usernames, one each. Findings: nothing (score 100, grade A).
 - `enum-spread` - 40 invalid usernames across ten addresses, four each. Findings: nothing (score 100, grade A).
 - `patient-spray` - 30 failures, ten addresses, spread over 90 minutes. Findings: nothing (score 100, grade A).
@@ -125,6 +125,7 @@ C/H/M/L = critical/high/medium/low findings. Score = 100 minus deductions (criti
 | --- | --- | --- |
 | `brute_force` | 6 | cron-burst, bastion01, bastion02, jenkins, ssh-gw, key-brute |
 | `distributed_failures` | 5 | mail-relay, gray-zone, file-server, sso-proxy, cache-02 |
+| `slow_spray` | 1 | slow-drip |
 | `user_enumeration` | 2 | db-primary, ftp-old |
 | `success_after_failures` | 5 | typo-storm, bastion01, web02, postgres, laptop-02 |
 | `root_login` | 3 | db-primary, legacy-app, wiki-02 |
@@ -137,11 +138,26 @@ C/H/M/L = critical/high/medium/low findings. Score = 100 minus deductions (criti
 
 The ten-host run found one blind spot (`mail-relay`) because the hosts were written one at a time, each from a story. Fifty forces the other method: label the outcome first, then look for the delta. Three classes showed up that a ten-host narrative would have missed.
 
-1. **A patient source is invisible, and this is structural.** `slow-drip` sends 96 failures all day from one address - every detector here counts events *inside a window*, and no ten-minute window ever holds eight. Lowering the threshold to catch it turns `cron-retry` (two failures an hour, forever) into a page. This is a real trade, not a bug, and the fix is a different question (rate per source *per day*), not a smaller number.
+1. **A patient source needs a different window, not a smaller one.** `slow-drip` sends 96 failures all day from one address; no ten-minute window ever holds eight and no 30-minute spray window holds twenty, so on v1.3.0 it scored 100/A. The fix is not a lower threshold - that turns `cron-retry` (two failures an hour, 48 a day) into a page - it is a *day*-long window: v1.4.0's `slow_spray` fires at 60 failures from one source per rolling day, so `slow-drip` now reads 85/B while `cron-retry` and `k8s-node` stay quiet. Its label here stays `expect=None` on purpose: the corpus records what was blind when it was written, and the closing section tracks what got fixed since.
 2. **Rotating source *and* username defeats aggregation and enumeration at once.** `rotate-all` (40 addresses, 40 names, one try each) trips nothing, and `enum-spread` (40 invalid names over ten addresses) trips nothing either, because `user_enumeration` still counts per address. Grouping by account was the v1.2.0 fix; grouping by *campaign* is the next one, and it needs data this file does not have.
 3. **A stolen key is quiet by construction.** `stolen-key` logs in successfully from a new address with zero failures: the only trace is a low `new_source_ip`, which is also what a hotel produces (`dev-vm`). Two hosts, one finding, opposite meanings - which is exactly why the evidence lines exist and the score does not claim to resolve it.
 
 And one good surprise: `key-brute` - thirty failed *public-key* attempts, no passwords at all - is caught by `brute_force`. The parser treats `Failed publickey` as an auth failure, so the SSH key path is not the hole it looks like.
+
+## Blind spots: open and closed
+
+The six hosts built to slip through are the honest measure of what this tool is not. Their status, by version:
+
+| Host | Blind spot | Status |
+| --- | --- | --- |
+| `slow-drip` | one source, steady failures across a day | **closed in 1.4.0** - `slow_spray` (85/B, high) |
+| `patient-spray` | a spray slower than the 30-minute window | open - needs a longer spray window, which then collides with `slow_spray` |
+| `rotate-all` | address *and* username rotate every attempt | open - needs campaign grouping across keys |
+| `enum-spread` | invalid usernames spread over many addresses | open - `user_enumeration` is still per address |
+| `two-then-in` | two failures then a hit | open - a threshold of 3, and lowering it is how typos become incidents |
+| `stolen-key` | valid key from a new address, zero failures | open - indistinguishable here from a hotel, by design |
+
+Being explicit about this list is the point: a detector that claims to see everything is a detector nobody can calibrate.
 
 ## Reproduce
 

@@ -42,7 +42,7 @@ jump-host,incident,escalation_to_root,7,1,0,0,0,1,97,A,True,False,quiet - nothin
 laptop-02,incident,success_after_failures,9,3,1,0,0,2,69,C,True,False,suspicious activity present
 cache-02,incident,distributed_failures,23,1,0,1,0,0,85,B,True,False,minor anomalies - skim the lows
 nas-02,incident,odd_hours_login,4,1,0,0,1,0,92,A,True,False,quiet - nothing anomalous
-slow-drip,incident,-,99,0,0,0,0,0,100,A,False,False,quiet - nothing anomalous
+slow-drip,incident,-,99,1,0,1,0,0,85,B,False,False,minor anomalies - skim the lows
 rotate-all,incident,-,40,0,0,0,0,0,100,A,False,False,quiet - nothing anomalous
 enum-spread,incident,-,40,0,0,0,0,0,100,A,False,False,quiet - nothing anomalous
 patient-spray,incident,-,33,0,0,0,0,0,100,A,False,False,quiet - nothing anomalous

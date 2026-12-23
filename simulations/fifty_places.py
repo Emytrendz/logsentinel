@@ -605,12 +605,15 @@ def render_markdown(payload: dict) -> str:
             "written one at a time, each from a story. Fifty forces the other method: label "
             "the outcome first, then look for the delta. Three classes showed up that a "
             "ten-host narrative would have missed.", "",
-            "1. **A patient source is invisible, and this is structural.** `slow-drip` sends 96 "
-            "failures all day from one address - every detector here counts events *inside a "
-            "window*, and no ten-minute window ever holds eight. Lowering the threshold to "
-            "catch it turns `cron-retry` (two failures an hour, forever) into a page. This is "
-            "a real trade, not a bug, and the fix is a different question (rate per source "
-            "*per day*), not a smaller number.",
+            "1. **A patient source needs a different window, not a smaller one.** `slow-drip` "
+            "sends 96 failures all day from one address; no ten-minute window ever holds eight "
+            "and no 30-minute spray window holds twenty, so on v1.3.0 it scored 100/A. The fix "
+            "is not a lower threshold - that turns `cron-retry` (two failures an hour, 48 a "
+            "day) into a page - it is a *day*-long window: v1.4.0's `slow_spray` fires at 60 "
+            "failures from one source per rolling day, so `slow-drip` now reads 85/B while "
+            "`cron-retry` and `k8s-node` stay quiet. Its label here stays `expect=None` on "
+            "purpose: the corpus records what was blind when it was written, and the closing "
+            "section tracks what got fixed since.",
             "2. **Rotating source *and* username defeats aggregation and enumeration at once.** "
             "`rotate-all` (40 addresses, 40 names, one try each) trips nothing, and "
             "`enum-spread` (40 invalid names over ten addresses) trips nothing either, because "
@@ -626,6 +629,26 @@ def render_markdown(payload: dict) -> str:
             "And one good surprise: `key-brute` - thirty failed *public-key* attempts, no "
             "passwords at all - is caught by `brute_force`. The parser treats `Failed publickey` "
             "as an auth failure, so the SSH key path is not the hole it looks like.",
+            "",
+            "## Blind spots: open and closed", "",
+            "The six hosts built to slip through are the honest measure of what this tool is "
+            "not. Their status, by version:", "",
+            "| Host | Blind spot | Status |", "| --- | --- | --- |",
+            "| `slow-drip` | one source, steady failures across a day | **closed in 1.4.0** - "
+            "`slow_spray` (85/B, high) |",
+            "| `patient-spray` | a spray slower than the 30-minute window | open - needs a "
+            "longer spray window, which then collides with `slow_spray` |",
+            "| `rotate-all` | address *and* username rotate every attempt | open - needs "
+            "campaign grouping across keys |",
+            "| `enum-spread` | invalid usernames spread over many addresses | open - "
+            "`user_enumeration` is still per address |",
+            "| `two-then-in` | two failures then a hit | open - a threshold of 3, and lowering "
+            "it is how typos become incidents |",
+            "| `stolen-key` | valid key from a new address, zero failures | open - "
+            "indistinguishable here from a hotel, by design |",
+            "",
+            "Being explicit about this list is the point: a detector that claims to see "
+            "everything is a detector nobody can calibrate.",
             "",
             "## Reproduce", "",
             "```bash",

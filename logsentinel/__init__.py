@@ -9,6 +9,6 @@ so every number in the README is reproducible offline.
 Honest scope: single host, auth logs only, heuristic detectors - not a SIEM.
 """
 
-__version__ = "1.3.0"
+__version__ = "1.4.0"
 
 __all__ = ["__version__"]

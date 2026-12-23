@@ -1,6 +1,6 @@
 {
-  "tool": "logsentinel 1.3.0",
-  "generated": "2026-12-23T19:41:25",
+  "tool": "logsentinel 1.4.0",
+  "generated": "2026-12-23T19:52:57",
   "places": [
     {
       "host": "web01",
@@ -1013,18 +1013,22 @@
       "expect": "-",
       "events": 99,
       "bytes": 11530,
-      "findings": 0,
+      "findings": 1,
       "critical": 0,
-      "high": 0,
+      "high": 1,
       "medium": 0,
       "low": 0,
-      "score": 100,
-      "grade": "A",
-      "verdict": "quiet - nothing anomalous",
-      "detectors": [],
+      "score": 85,
+      "grade": "B",
+      "verdict": "minor anomalies - skim the lows",
+      "detectors": [
+        "slow_spray"
+      ],
       "caught": false,
       "false_alarm": false,
-      "top": []
+      "top": [
+        "high: 96 failed passwords from 45.155.205.233 over 23.8h - patient guessing, never a burst"
+      ]
     },
     {
       "host": "rotate-all",

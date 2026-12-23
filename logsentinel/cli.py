@@ -33,6 +33,8 @@ def cmd_scan(args) -> int:
         "spray_window_min": args.spray_window_min,
         "spray_min_failures": args.spray_min_failures,
         "spray_min_ips": args.spray_min_ips,
+        "day_window_hours": args.day_window_hours,
+        "day_min_failures": args.day_min_failures,
     }
     events = parse_file(args.authlog, year=args.year)
     if not events:
@@ -78,7 +80,8 @@ def cmd_list(args) -> int:
     say("")
     say("  knobs: --window-min 10 | --fail-threshold 8 | --enum-threshold 10 | "
         "--success-after 3 | --sudo-fail-threshold 3 | --odd-start 0 --odd-end 5 | "
-        "--spray-window-min 30 --spray-min-failures 20 --spray-min-ips 4")
+        "--spray-window-min 30 --spray-min-failures 20 --spray-min-ips 4 | "
+        "--day-window-hours 24 --day-min-failures 60")
     say("")
     return 0
 
@@ -105,6 +108,8 @@ def cmd_serve(args) -> int:
         "spray_window_min": args.spray_window_min,
         "spray_min_failures": args.spray_min_failures,
         "spray_min_ips": args.spray_min_ips,
+        "day_window_hours": args.day_window_hours,
+        "day_min_failures": args.day_min_failures,
     }
     events = parse_file(args.authlog, year=args.year)
     if not events:
@@ -165,6 +170,12 @@ def _add_scan_options(p: argparse.ArgumentParser) -> None:
                         f"(default {DEFAULTS['spray_min_failures']})")
     p.add_argument("--spray-min-ips", type=int, default=DEFAULTS["spray_min_ips"],
                    help=f"distinct source IPs a spray needs (default {DEFAULTS['spray_min_ips']})")
+    p.add_argument("--day-window-hours", type=int, default=DEFAULTS["day_window_hours"],
+                   help=f"window for the patient-source detector "
+                        f"(default {DEFAULTS['day_window_hours']})")
+    p.add_argument("--day-min-failures", type=int, default=DEFAULTS["day_min_failures"],
+                   help=f"failures from one source inside that window before it counts "
+                        f"(default {DEFAULTS['day_min_failures']})")
 
 
 def build_parser() -> argparse.ArgumentParser:

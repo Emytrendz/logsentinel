@@ -33,6 +33,8 @@ DEFAULTS = {
     "spray_window_min": 30,  # a spray is slower than a single-IP burst
     "spray_min_failures": 20,
     "spray_min_ips": 4,      # below this many sources it is a burst, not a spray
+    "day_window_hours": 24,  # the patient-source window
+    "day_min_failures": 60,  # one source, one day - above a 2-per-hour retry loop
 }
 
 _EVIDENCE_CAP = 10
@@ -287,11 +289,57 @@ def detect_distributed_failures(events, opts) -> list[dict]:
     return findings
 
 
+def detect_slow_spray(events, opts) -> list[dict]:
+    """The patient source: one address, steady guessing, no window ever fills.
+
+    Every other burst detector here counts inside minutes, which is a deliberate
+    blind spot: one attempt every fifteen minutes is 96 failures a day from a
+    single address and trips nothing. This one zooms out - failures per source
+    over a rolling day - and yields to ``brute_force`` when a real burst is
+    present, because that case is already reported and duplicated findings are
+    just noise.
+
+    The default sits above what a retrying cron job produces (two failures an
+    hour is 48 a day) on purpose: the honest answer to "why not lower it" is
+    that below that line the finding stops meaning anything.
+    """
+    hours = opts["day_window_hours"]
+    min_failures = opts["day_min_failures"]
+    limit = _dt.timedelta(hours=hours)
+    findings = []
+    for ip, fails in _by_ip(events, AUTH_FAIL).items():
+        best: list[dict] = []
+        for i, first in enumerate(fails):
+            run = [e for e in fails[i:] if e["ts"] - first["ts"] <= limit]
+            if len(run) > len(best):
+                best = run
+        if len(best) < min_failures:
+            continue
+        if _burst(best, opts["window_min"], opts["fail_threshold"]):
+            continue  # a real burst is brute_force's story, not a second one
+        # Softer escalation than brute_force's 2x: a day-long window cannot tell
+        # a determined source from a very broken job as sharply as a burst can,
+        # and 1.5x is where "worth one line" stops being an honest description.
+        severity = "high" if len(best) >= min_failures * 1.5 else "medium"
+        span = best[-1]["ts"] - best[0]["ts"]
+        findings.append(_finding(
+            f"slowfail-{ip}", "slow_spray", severity,
+            f"{len(best)} failed passwords from {ip} over {span.total_seconds() / 3600:.1f}h "
+            f"- patient guessing, never a burst",
+            ip, best,
+            {"window_hours": hours, "failures": len(best),
+             "per_hour": round(len(best) / max(span.total_seconds() / 3600, 0.1), 1),
+             "users_tried": sorted({e["user"] for e in best if e["user"]})[:8]}))
+    return findings
+
+
 DETECTORS = [
     ("brute_force", detect_brute_force,
      "N failed passwords from one IP inside a sliding window"),
     ("distributed_failures", detect_distributed_failures,
      "many failures across many IPs against one account - credential stuffing"),
+    ("slow_spray", detect_slow_spray,
+     "one source, steady failures across a whole day - patient guessing"),
     ("user_enumeration", detect_user_enumeration,
      "many invalid-user probes from one IP - username fishing"),
     ("success_after_failures", detect_success_after_failures,
