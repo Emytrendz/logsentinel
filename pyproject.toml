@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "logsentinel"
+version = "1.0.0"
+description = "Detect attackers in Linux auth logs: brute force, success-after-fail compromises, root probes, user enumeration, sudo escalation. Zero dependencies, SARIF for CI."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Emmanuel Musa" }]
+keywords = ["security", "soc", "dfir", "auth-log", "brute-force", "ssh", "incident-response", "sarif"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Topic :: Security",
+  "Intended Audience :: Developers",
+]
+dependencies = []
+
+[project.scripts]
+logsentinel = "logsentinel.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Emytrendz/logsentinel"
+Issues = "https://github.com/Emytrendz/logsentinel/issues"
+
+[tool.setuptools]
+packages = ["logsentinel"]

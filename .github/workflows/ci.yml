@@ -1,0 +1,43 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: test (py${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: python -m pip install --upgrade pip && pip install -e .
+      - name: Unit tests (plain unittest - zero deps, like the tool)
+        run: python -m unittest discover -s tests -v
+      - name: Attack night - every detector must fire
+        run: |
+          python -m logsentinel lab --out /tmp/attack-night.log
+          python -m logsentinel scan --authlog /tmp/attack-night.log --out reports \
+            --formats md,json,sarif --max-score 90
+          grep -q "failed passwords" reports/logsentinel-attack-night.md
+          python -c "import json; d=json.load(open('reports/logsentinel-attack-night.json')); assert d['summary']['grade'] == 'F', d['summary']; assert any(f['detector']=='success_after_failures' for f in d['findings'])"
+      - name: Quiet log - must stay quiet
+        run: |
+          printf '2026-12-24T09:15:02.000000+00:00 web01 sshd[5001]: Accepted publickey for deploy from 203.0.113.5 port 51422 ssh2\n2026-12-24T09:15:03.000000+00:00 web01 sshd[5001]: session opened for user deploy by (uid=0)\n2026-12-24T17:03:22.000000+00:00 web01 sshd[5001]: session closed for user deploy\n' > /tmp/quiet.log
+          python -m logsentinel scan --authlog /tmp/quiet.log --out reports/quiet --min-score 90
+      - name: Upload report
+        if: matrix.python-version == '3.13'
+        uses: actions/upload-artifact@v4
+        with:
+          name: logsentinel-report
+          path: reports/
+          if-no-files-found: error
