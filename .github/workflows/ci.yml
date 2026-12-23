@@ -73,3 +73,41 @@ jobs:
           name: logsentinel-report
           path: reports/
           if-no-files-found: error
+
+  fifty-places:
+    name: Fifty places - the labelled scorecard does not regress
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Run the corpus
+        run: python simulations/fifty_places.py > /dev/null
+      - name: Score it
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          rows = {r["host"]: r for r in
+                  json.loads(pathlib.Path("simulations/results/fifty-places.json").read_text())["places"]}
+          assert len(rows) == 50, f"expected 50 places, got {len(rows)}"
+          # The regression this job exists for: a source over fail_threshold in
+          # total, but never bursting, must still be caught as a spray.
+          gz = rows["gray-zone"]
+          assert gz["caught"], "gray-zone regressed: 90 failures against one account went unseen"
+          assert "distributed_failures" in gz["detectors"], gz["detectors"]
+          assert not gz["false_alarm"]
+          # And the documented detections must keep working.
+          for host, detector in [("mail-relay", "distributed_failures"),
+                                 ("bastion02", "brute_force"),
+                                 ("bastion01", "success_after_failures"),
+                                 ("wiki-02", "root_login"),
+                                 ("db-primary", "user_enumeration")]:
+              assert rows[host]["caught"], f"{host} no longer caught by {detector}"
+          caught = sum(1 for r in rows.values() if r["truth"] == "incident" and r["caught"])
+          incidents = sum(1 for r in rows.values() if r["truth"] == "incident")
+          alarms = sum(1 for r in rows.values() if r["truth"] == "benign" and r["false_alarm"])
+          assert caught >= 20, f"caught regressed: {caught}/{incidents}"
+          assert alarms <= 2, f"false alarms regressed: {alarms}/24"
+          print(f"caught {caught}/{incidents}, false alarms {alarms}/24")
+          PY
