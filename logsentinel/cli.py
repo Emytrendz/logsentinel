@@ -75,6 +75,65 @@ def cmd_lab(args) -> int:
     return 0
 
 
+def cmd_serve(args) -> int:
+    from .serve import serve
+
+    options = {
+        "window_min": args.window_min,
+        "fail_threshold": args.fail_threshold,
+        "enum_threshold": args.enum_threshold,
+        "success_after": args.success_after,
+        "sudo_fail_threshold": args.sudo_fail_threshold,
+        "odd_start": args.odd_start,
+        "odd_end": args.odd_end,
+    }
+    events = parse_file(args.authlog, year=args.year)
+    if not events:
+        print(f"error: no auth events parsed from {args.authlog}", file=sys.stderr)
+        return 2
+    summary = summarize(events, run_all(events, options))
+
+    def ready(url: str, _server) -> None:
+        say(f"  logsentinel {__version__}  |  {args.authlog}")
+        say(f"  serving  {url}  ({summary['score']}/100 grade {summary['grade']}, "
+            f"{summary['findings']} finding(s))")
+        say(f"  re-scans the log every {args.refresh}s - refresh the page to see new lines")
+        if args.host not in ("127.0.0.1", "localhost", "::1"):
+            say(f"  warning: bound to {args.host} - this serves the contents of an auth log")
+        say("  ctrl-c to stop")
+        say("")
+
+    if args.open:
+        import threading
+        import webbrowser
+
+        threading.Timer(0.6, lambda: webbrowser.open(f"http://{args.host}:{args.port}")).start()
+
+    serve(args.authlog, args.host, args.port, options, args.year, args.refresh, ready)
+    say("")
+    return 0
+
+
+def _add_scan_options(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--year", type=int, help="year for classic syslog stamps (no year in them)")
+    p.add_argument("--window-min", type=int, default=DEFAULTS["window_min"],
+                   help=f"burst window in minutes (default {DEFAULTS['window_min']})")
+    p.add_argument("--fail-threshold", type=int, default=DEFAULTS["fail_threshold"],
+                   help=f"failed passwords from one IP that count as brute force "
+                        f"(default {DEFAULTS['fail_threshold']})")
+    p.add_argument("--enum-threshold", type=int, default=DEFAULTS["enum_threshold"],
+                   help=f"invalid-user probes from one IP (default {DEFAULTS['enum_threshold']})")
+    p.add_argument("--success-after", type=int, default=DEFAULTS["success_after"],
+                   help=f"prior failures that turn a success into a compromise "
+                        f"(default {DEFAULTS['success_after']})")
+    p.add_argument("--sudo-fail-threshold", type=int, default=DEFAULTS["sudo_fail_threshold"],
+                   help=f"failed sudo/su per user (default {DEFAULTS['sudo_fail_threshold']})")
+    p.add_argument("--odd-start", type=int, default=DEFAULTS["odd_start"],
+                   help="odd-hours window start hour (default 0)")
+    p.add_argument("--odd-end", type=int, default=DEFAULTS["odd_end"],
+                   help="odd-hours window end hour, exclusive (default 5)")
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
         prog="logsentinel",
@@ -85,23 +144,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("scan", help="parse an auth log and run every detector")
     s.add_argument("--authlog", required=True, help="path to auth.log (classic or ISO syslog)")
-    s.add_argument("--year", type=int, help="year for classic syslog stamps (no year in them)")
-    s.add_argument("--window-min", type=int, default=DEFAULTS["window_min"],
-                   help=f"burst window in minutes (default {DEFAULTS['window_min']})")
-    s.add_argument("--fail-threshold", type=int, default=DEFAULTS["fail_threshold"],
-                   help=f"failed passwords from one IP that count as brute force "
-                        f"(default {DEFAULTS['fail_threshold']})")
-    s.add_argument("--enum-threshold", type=int, default=DEFAULTS["enum_threshold"],
-                   help=f"invalid-user probes from one IP (default {DEFAULTS['enum_threshold']})")
-    s.add_argument("--success-after", type=int, default=DEFAULTS["success_after"],
-                   help=f"prior failures that turn a success into a compromise "
-                        f"(default {DEFAULTS['success_after']})")
-    s.add_argument("--sudo-fail-threshold", type=int, default=DEFAULTS["sudo_fail_threshold"],
-                   help=f"failed sudo/su per user (default {DEFAULTS['sudo_fail_threshold']})")
-    s.add_argument("--odd-start", type=int, default=DEFAULTS["odd_start"],
-                   help="odd-hours window start hour (default 0)")
-    s.add_argument("--odd-end", type=int, default=DEFAULTS["odd_end"],
-                   help="odd-hours window end hour, exclusive (default 5)")
+    _add_scan_options(s)
     s.add_argument("--out", default="reports", help="output directory")
     s.add_argument("--formats", default="console,md,json", help="console,md,json,sarif")
     s.add_argument("--min-score", type=int, help="exit 1 if score is below this "
@@ -112,6 +155,17 @@ def build_parser() -> argparse.ArgumentParser:
 
     l = sub.add_parser("list", help="list the detectors")
     l.set_defaults(func=cmd_list)
+
+    d = sub.add_parser("serve", help="live dashboard for one auth log (loopback only)")
+    d.add_argument("--authlog", required=True, help="path to the log to watch")
+    _add_scan_options(d)
+    d.add_argument("--host", default="127.0.0.1",
+                   help="bind address (default 127.0.0.1 - do not expose an auth log)")
+    d.add_argument("--port", type=int, default=8800, help="port (default 8800, 0 picks one)")
+    d.add_argument("--refresh", type=int, default=5,
+                   help="seconds between log re-scans (default 5)")
+    d.add_argument("--open", action="store_true", help="open the dashboard in a browser")
+    d.set_defaults(func=cmd_serve)
 
     g = sub.add_parser("lab", help="generate the synthetic attack-night log")
     g.add_argument("--out", default="attack-night.log", help="where to write it")
