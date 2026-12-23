@@ -14,7 +14,6 @@ from logsentinel.parsers import parse_file
 from logsentinel.report import RENDERERS, write_reports
 from logsentinel.scoring import summarize
 
-
 ATTACK = None  # module-level fixture built once
 
 
@@ -155,6 +154,44 @@ class TestCli(unittest.TestCase):
         with tempfile.TemporaryDirectory() as out:
             code = main(["scan", "--authlog", empty, "--out", out, "--formats", "console"])
         self.assertEqual(code, 2)
+
+    def test_write_baseline_then_second_run_is_quiet(self):
+        """The recurring-scan story: first run writes the baseline, the next run
+        on the same log reports zero new findings and passes --max-new 0."""
+        base = str(Path(self.dir) / "base.json")
+        out = str(Path(self.dir) / "reports")
+        first = main(["scan", "--authlog", self.log, "--out", out,
+                      "--formats", "json", "--write-baseline", base])
+        self.assertEqual(first, 0)
+        self.assertTrue(Path(base).exists())
+
+        second = main(["scan", "--authlog", self.log, "--out", out, "--formats", "json",
+                       "--baseline", base, "--max-new", "0"])
+        self.assertEqual(second, 0)
+
+        payload = json.loads(Path(out, "logsentinel-attack-night.json").read_text())
+        self.assertEqual(payload["summary"]["new"], 0)
+        self.assertFalse(any(f["new"] for f in payload["findings"]))
+
+    def test_max_new_gate_catches_a_new_finding(self):
+        """A baseline from a quiet host must not excuse the attack night."""
+        quiet = str(Path(self.dir) / "quiet-base.log")
+        Path(quiet).write_text(
+            "2026-12-24T09:15:02.000000+00:00 web01 sshd[5001]: Accepted publickey for deploy "
+            "from 203.0.113.5 port 51422 ssh2\n", encoding="utf-8")
+        base = str(Path(self.dir) / "quiet-base.json")
+        with tempfile.TemporaryDirectory() as out:
+            main(["scan", "--authlog", quiet, "--out", out, "--formats", "console",
+                  "--write-baseline", base])
+            code = main(["scan", "--authlog", self.log, "--out", out, "--formats", "console",
+                         "--baseline", base, "--max-new", "0"])
+        self.assertEqual(code, 1)
+
+    def test_baseline_flags_are_shared_with_serve(self):
+        for sub in ("scan", "serve"):
+            args = build_parser().parse_args(
+                [sub, "--authlog", "x.log", "--spray-min-ips", "5"])
+            self.assertEqual(args.spray_min_ips, 5)
 
     def test_lab_is_deterministic(self):
         a, b = Path(self.dir) / "a.log", Path(self.dir) / "b.log"
