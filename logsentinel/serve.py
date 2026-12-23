@@ -64,6 +64,9 @@ PAGE = """<!doctype html>
           padding: 6px 9px; border-radius: 6px; border: 1px solid var(--line);
           background: #0d1117; color: var(--muted); }
   .chip b { color: var(--text); font-weight: 600; }
+  .chip.new { border-color: var(--amber); color: var(--amber); }
+  .sev.newbadge { background: rgba(210,153,34,.15); color: var(--amber);
+                  border: 1px solid rgba(210,153,34,.5); }
   .bar { display: flex; gap: 7px; flex-wrap: wrap; margin: 22px 0 10px; align-items: center; }
   .bar .label { color: var(--muted); font-size: 12px; text-transform: uppercase;
                 letter-spacing: 1.2px; margin-right: 4px; }
@@ -175,6 +178,15 @@ function drawChips(summary) {
     c.textContent = "no findings";
     chips.append(c);
   }
+  if (summary.new !== undefined) {
+    const c = document.createElement("span");
+    c.className = "chip new";
+    c.append(document.createTextNode("new "));
+    const b = document.createElement("b");
+    b.textContent = summary.new;
+    c.append(b);
+    chips.append(c);
+  }
 }
 
 function card(f) {
@@ -190,6 +202,12 @@ function card(f) {
   const title = document.createElement("span");
   title.className = "ctitle";
   title.textContent = f.title;
+  if (f.new) {
+    const badge = document.createElement("span");
+    badge.className = "sev newbadge";
+    badge.textContent = "NEW";
+    head.append(badge);
+  }
   const meta = document.createElement("span");
   meta.className = "cmeta";
   meta.textContent = f.count + " event" + (f.count === 1 ? "" : "s");
@@ -303,16 +321,27 @@ def _esc(text: str) -> str:
     return (text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
 
 
-def scan_log(authlog: str, options: dict | None = None, year: int | None = None) -> dict:
-    """One scan, shaped for the API. Raises FileNotFoundError if the log is gone."""
+def scan_log(authlog: str, options: dict | None = None, year: int | None = None,
+             baseline: str | None = None) -> dict:
+    """One scan, shaped for the API. Raises FileNotFoundError if the log is gone.
+
+    The baseline is re-read on every request, like the log itself: edit the file
+    and the page's "new" markers follow without restarting the server.
+    """
     events = parse_file(authlog, year=year)
     findings = run_all(events, options)
     summary = summarize(events, findings)
+    if baseline:
+        from .baseline import annotate, load_ids
+
+        summary["new"] = annotate(findings, load_ids(baseline))
+        options = {**(options or {}), "baseline": baseline}
     meta = build_meta(authlog, options or {})
     return {"summary": summary, "findings": findings, "meta": meta}
 
 
-def make_handler(authlog: str, options: dict | None, year: int | None, refresh: int):
+def make_handler(authlog: str, options: dict | None, year: int | None, refresh: int,
+                 baseline: str | None = None):
     class Handler(BaseHTTPRequestHandler):
         server_version = "LogSentinel/" + __version__
 
@@ -334,7 +363,7 @@ def make_handler(authlog: str, options: dict | None, year: int | None, refresh: 
                 return
             if path == "/api/report":
                 try:
-                    payload = scan_log(authlog, options, year)
+                    payload = scan_log(authlog, options, year, baseline)
                 except OSError as exc:
                     error = json.dumps({"error": str(exc)}).encode("utf-8")
                     self._send(503, error, "application/json; charset=utf-8")
@@ -354,8 +383,8 @@ def make_handler(authlog: str, options: dict | None, year: int | None, refresh: 
 
 def make_server(authlog: str, host: str = "127.0.0.1", port: int = 8800,
                 options: dict | None = None, year: int | None = None,
-                refresh: int = 5) -> ThreadingHTTPServer:
-    handler = make_handler(authlog, options, year, refresh)
+                refresh: int = 5, baseline: str | None = None) -> ThreadingHTTPServer:
+    handler = make_handler(authlog, options, year, refresh, baseline)
     server = ThreadingHTTPServer((host, port), handler)
     server.daemon_threads = True
     return server
@@ -363,9 +392,9 @@ def make_server(authlog: str, host: str = "127.0.0.1", port: int = 8800,
 
 def serve(authlog: str, host: str = "127.0.0.1", port: int = 8800,
           options: dict | None = None, year: int | None = None,
-          refresh: int = 5, on_ready=None) -> None:
+          refresh: int = 5, on_ready=None, baseline: str | None = None) -> None:
     """Block on the dashboard until Ctrl-C."""
-    server = make_server(authlog, host, port, options, year, refresh)
+    server = make_server(authlog, host, port, options, year, refresh, baseline)
     url = f"http://{host}:{server.server_address[1]}"
     if on_ready:
         on_ready(url, server)
