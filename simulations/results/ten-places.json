@@ -1,6 +1,6 @@
 {
-  "tool": "logsentinel 1.1.0",
-  "generated": "2026-12-23T19:14:21",
+  "tool": "logsentinel 1.2.0",
+  "generated": "2026-12-23T19:19:17",
   "places": [
     {
       "host": "web01",
@@ -15,8 +15,12 @@
       "score": 97,
       "grade": "A",
       "verdict": "quiet - nothing anomalous",
-      "top": ["low: deploy ran 1 root-level command(s) via sudo/su"],
-      "detectors": ["escalation_to_root"]
+      "top": [
+        "low: deploy ran 1 root-level command(s) via sudo/su"
+      ],
+      "detectors": [
+        "escalation_to_root"
+      ]
     },
     {
       "host": "bastion01",
@@ -36,7 +40,14 @@
         "critical: ops logged in from 45.155.205.233 after 22 failures from the same IP",
         "high: root over SSH: 2 attempts (0 accepted) from 45.155.205.233"
       ],
-      "detectors": ["brute_force", "escalation_to_root", "new_source_ip", "odd_hours_login", "root_login", "success_after_failures"]
+      "detectors": [
+        "brute_force",
+        "escalation_to_root",
+        "new_source_ip",
+        "odd_hours_login",
+        "root_login",
+        "success_after_failures"
+      ]
     },
     {
       "host": "ci-runner",
@@ -51,8 +62,12 @@
       "score": 92,
       "grade": "A",
       "verdict": "quiet - nothing anomalous",
-      "top": ["medium: 4 failed sudo/su authentications for runner"],
-      "detectors": ["sudo_failures"]
+      "top": [
+        "medium: 4 failed sudo/su authentications for runner"
+      ],
+      "detectors": [
+        "sudo_failures"
+      ]
     },
     {
       "host": "db-primary",
@@ -71,7 +86,10 @@
         "high: root over SSH: 4 attempts (0 accepted) from 185.220.101.34",
         "medium: 14 invalid-user probes from 185.220.101.34 - username fishing"
       ],
-      "detectors": ["root_login", "user_enumeration"]
+      "detectors": [
+        "root_login",
+        "user_enumeration"
+      ]
     },
     {
       "host": "homelab-nas",
@@ -86,8 +104,12 @@
       "score": 97,
       "grade": "A",
       "verdict": "quiet - nothing anomalous",
-      "top": ["low: owner logged in at 01:20 from 192.0.2.44"],
-      "detectors": ["odd_hours_login"]
+      "top": [
+        "low: owner logged in at 01:20 from 192.0.2.44"
+      ],
+      "detectors": [
+        "odd_hours_login"
+      ]
     },
     {
       "host": "dev-laptop",
@@ -107,23 +129,32 @@
         "low: emmanuel logged in at 04:43 from 91.240.118.172",
         "low: emmanuel logged in from 91.240.118.172 - first appearance for this user"
       ],
-      "detectors": ["escalation_to_root", "new_source_ip", "odd_hours_login", "success_after_failures"]
+      "detectors": [
+        "escalation_to_root",
+        "new_source_ip",
+        "odd_hours_login",
+        "success_after_failures"
+      ]
     },
     {
       "host": "mail-relay",
       "blurb": "credential stuffing: 30 failures, 10 IPs, 3 each",
       "events": 32,
       "bytes": 3726,
-      "findings": 0,
+      "findings": 1,
       "critical": 0,
-      "high": 0,
+      "high": 1,
       "medium": 0,
       "low": 0,
-      "score": 100,
-      "grade": "A",
-      "verdict": "quiet - nothing anomalous",
-      "top": [],
-      "detectors": []
+      "score": 85,
+      "grade": "B",
+      "verdict": "minor anomalies - skim the lows",
+      "top": [
+        "high: 30 failed passwords for admin from 10 IPs in 30 min - credential stuffing"
+      ],
+      "detectors": [
+        "distributed_failures"
+      ]
     },
     {
       "host": "k8s-node",
@@ -138,8 +169,12 @@
       "score": 92,
       "grade": "A",
       "verdict": "quiet - nothing anomalous",
-      "top": ["medium: monitoring logged in at 02:01 from 10.0.4.20"],
-      "detectors": ["odd_hours_login"]
+      "top": [
+        "medium: monitoring logged in at 02:01 from 10.0.4.20"
+      ],
+      "detectors": [
+        "odd_hours_login"
+      ]
     },
     {
       "host": "jump-host",
@@ -154,8 +189,12 @@
       "score": 97,
       "grade": "A",
       "verdict": "quiet - nothing anomalous",
-      "top": ["low: bob ran 4 root-level command(s) via sudo/su"],
-      "detectors": ["escalation_to_root"]
+      "top": [
+        "low: bob ran 4 root-level command(s) via sudo/su"
+      ],
+      "detectors": [
+        "escalation_to_root"
+      ]
     },
     {
       "host": "archive01",
@@ -170,8 +209,12 @@
       "score": 97,
       "grade": "A",
       "verdict": "quiet - nothing anomalous",
-      "top": ["low: alice logged in from 198.51.100.7 - first appearance for this user"],
-      "detectors": ["new_source_ip"]
+      "top": [
+        "low: alice logged in from 198.51.100.7 - first appearance for this user"
+      ],
+      "detectors": [
+        "new_source_ip"
+      ]
     }
   ]
 }
