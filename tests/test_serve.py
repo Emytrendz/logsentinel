@@ -38,7 +38,7 @@ class TestScanLog(unittest.TestCase):
         for finding in payload["findings"]:
             self.assertTrue(finding["evidence"])
             self.assertIn(finding["severity"], ("critical", "high", "medium", "low"))
-        self.assertEqual(payload["meta"]["tool_version"], "1.1.0")
+        self.assertEqual(payload["meta"]["tool_version"], "1.2.0")
         json.dumps(payload, default=str)  # the API must be JSON-serialisable
 
     def test_options_reach_the_detectors(self):
@@ -53,6 +53,38 @@ class TestScanLog(unittest.TestCase):
         with self.assertRaises(OSError):
             scan_log("/nonexistent/auth.log")
 
+    def test_baseline_marks_findings_known(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "attack-night.log"
+            generate(log)
+            first = scan_log(str(log))
+            base = Path(tmp) / "base.json"
+            base.write_text(json.dumps({"ids": [f["id"] for f in first["findings"]]}))
+            second = scan_log(str(log), baseline=str(base))
+        self.assertEqual(second["summary"]["new"], 0)
+        self.assertFalse(any(f["new"] for f in second["findings"]))
+        self.assertEqual(second["meta"]["baseline"], str(base))
+
+    def test_baseline_is_reread_per_request(self):
+        """Editing the baseline file changes the answer without a restart."""
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "attack-night.log"
+            generate(log)
+            base = Path(tmp) / "base.json"
+            base.write_text(json.dumps({"ids": []}))
+            log_path, base_path = str(log), str(base)
+            server, url = serve_in_thread(log_path, port=0, baseline=base_path)
+            try:
+                _, _, body = get(url + "/api/report")
+                self.assertGreater(json.loads(body)["summary"]["new"], 0)
+                ids = [f["id"] for f in scan_log(log_path)["findings"]]
+                base.write_text(json.dumps({"ids": ids}))
+                _, _, body = get(url + "/api/report")
+                self.assertEqual(json.loads(body)["summary"]["new"], 0)
+            finally:
+                server.shutdown()
+                server.server_close()
+
 
 class TestPage(unittest.TestCase):
     def test_page_embeds_source_and_refresh(self):
@@ -60,7 +92,7 @@ class TestPage(unittest.TestCase):
         self.assertIn("logsentinel", page)
         self.assertIn("/var/log/auth.log", page)
         self.assertIn("setInterval(refresh, 7000)", page)
-        self.assertIn("1.1.0", page)
+        self.assertIn("1.2.0", page)
         self.assertNotIn("__REFRESH_MS__", page)
 
     def test_source_is_html_escaped(self):
