@@ -44,6 +44,28 @@ jobs:
           curl -fsS http://127.0.0.1:8811/api/report | python -c "import json,sys; d=json.load(sys.stdin); assert d['summary']['grade']=='F', d['summary']; assert d['findings'][0]['evidence']"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8811/nope)" = "404"
           kill $SERVE
+      - name: Distributed spray - 3 per IP must still be caught
+        run: |
+          python - <<'EOF' > /tmp/spray.log
+          from datetime import datetime, timedelta, timezone
+          base = datetime(2026, 12, 24, 6, 0, tzinfo=timezone.utc)
+          for i in range(10):
+              for n in range(3):
+                  t = base + timedelta(minutes=i + n * 10)
+                  ip = f"45.155.{i}.{10 + i}"
+                  print(t.isoformat(), "mail-relay sshd[1]: Failed password for admin "
+                        f"from {ip} port 5100{n} ssh2")
+          EOF
+          python -m logsentinel scan --authlog /tmp/spray.log --out reports/spray --formats json
+          python -c "import json; d=json.load(open('reports/spray/logsentinel-spray.json')); assert any(f['detector']=='distributed_failures' for f in d['findings']), 'spray missed'; assert not any(f['detector']=='brute_force' for f in d['findings']), 'false burst'"
+      - name: Baselines - second run on the same log is quiet
+        run: |
+          python -m logsentinel lab --out /tmp/attack-night.log > /dev/null
+          python -m logsentinel scan --authlog /tmp/attack-night.log --out /tmp/b1 \
+            --formats json --write-baseline /tmp/base.json
+          python -m logsentinel scan --authlog /tmp/attack-night.log --out /tmp/b2 \
+            --formats json --baseline /tmp/base.json --max-new 0
+          python -c "import json; d=json.load(open('/tmp/b2/logsentinel-attack-night.json')); assert d['summary']['new'] == 0, d['summary']"
       - name: Upload report
         if: matrix.python-version == '3.13'
         uses: actions/upload-artifact@v4

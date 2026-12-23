@@ -11,7 +11,7 @@ Every log is deterministic and uses RFC 5737 / RFC 1918 addresses only.
 | `db-primary` | database host: username fishing and root probes | 19 | 2 | 0 / 1 / 1 / 0 | **77** | B |
 | `homelab-nas` | one human, awake at 01:20, logging in at 01:20 | 7 | 1 | 0 / 0 / 0 / 1 | **97** | A |
 | `dev-laptop` | a drive-by that worked: five misses then one hit | 12 | 4 | 1 / 0 / 0 / 3 | **66** | C |
-| `mail-relay` | credential stuffing: 30 failures, 10 IPs, 3 each | 32 | 0 | 0 / 0 / 0 / 0 | **100** | A |
+| `mail-relay` | credential stuffing: 30 failures, 10 IPs, 3 each | 32 | 1 | 0 / 1 / 0 / 0 | **85** | B |
 | `k8s-node` | broken cron: one failure per hour, all day | 27 | 1 | 0 / 0 / 1 / 0 | **92** | A |
 | `jump-host` | the insider: normal hours, four root commands | 10 | 1 | 0 / 0 / 0 / 1 | **97** | A |
 | `archive01` | quiet host, admin logging in from abroad | 6 | 1 | 0 / 0 / 0 / 1 | **97** | A |
@@ -67,11 +67,12 @@ C/H/M/L = critical / high / medium / low findings. Score is 100 minus severity d
 - low: emmanuel logged in from 91.240.118.172 - first appearance for this user
 - detectors fired: `escalation_to_root`, `new_source_ip`, `odd_hours_login`, `success_after_failures`
 
-### `mail-relay` - 100/100 (A): quiet - nothing anomalous
+### `mail-relay` - 85/100 (B): minor anomalies - skim the lows
 
-32 auth events, 3726 bytes, 0 finding(s).
+32 auth events, 3726 bytes, 1 finding(s).
 
-- no findings: with these defaults, nothing crossed a threshold
+- high: 30 failed passwords for admin from 10 IPs in 30 min - credential stuffing
+- detectors fired: `distributed_failures`
 
 ### `k8s-node` - 92/100 (A): quiet - nothing anomalous
 
@@ -96,15 +97,9 @@ C/H/M/L = critical / high / medium / low findings. Score is 100 minus severity d
 
 ## The two places that matter most
 
-**`mail-relay` - credential stuffing reads as clean.** Thirty failed passwords, three per IP, so no per-IP burst ever exists. The log scores 100/A while an account is being hammered from a botnet. That is the honest shape of a per-IP heuristic, and the reason the roadmap has `--baseline` diffing: the aggregate is visible, the single IP is not.
+**`mail-relay` - credential stuffing, caught by aggregation only.** Thirty failed passwords, three per IP: no per-IP burst ever exists, so `brute_force` cannot see it. Since v1.2.0 the `distributed_failures` detector does - it groups failures by *account* and requires many sources, which is the inverse question. On v1.1.0 this host scored 100/A with zero findings; it now scores 85/B with one high. Keeping the before/after in this file is deliberate: the gap was not found by reading the code, it was found by running the tool on a log nobody had tuned for.
 
 **`jump-host` - the insider is a low finding.** A known user on a known IP at 10:11 running `cat /etc/shadow`, `rsync`, `scp` and `tar` as root produces one low-severity escalation finding (97, grade A). Nothing about the *auth* was anomalous - only the command list was. This tool does not measure that, and says so.
-
-## Three near-misses worth naming
-
-- **`k8s-node`**: the monitoring login at 02:01 is scored as an odd-hours medium (92/A) - the cron host's night shift is real work, not an attack. Tune `--odd-start/--odd-end` per host, or accept the noise.
-- **`web01`**: `systemctl reload nginx` as root is a low escalation finding. Routine admin work, correctly labelled low rather than silently dropped.
-- **`homelab-nas`**: a typo and a 01:20 login produce one low (97/A). The negative-case tests exist so this stays a low instead of becoming a brute force.
 
 ## Reproduce
 
