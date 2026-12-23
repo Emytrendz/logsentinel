@@ -81,11 +81,23 @@ def cmd_list(args) -> int:
     for name, _fn, desc in DETECTORS:
         say(f"  {name:<24} {desc}")
     say("")
-    say("  knobs: --window-min 10 | --fail-threshold 8 | --enum-threshold 10 | "
-        "--success-after 3 | --sudo-fail-threshold 3 | --odd-start 0 --odd-end 5 | "
-        "--spray-window-min 30 --spray-min-failures 20 --spray-min-ips 4 | "
-        "--patient-window-min 180 --patient-min-failures 24 --patient-min-ips 6 | "
-        "--day-window-hours 24 --day-min-failures 60")
+    say("  knobs: " + " | ".join(f"{flag} {DEFAULTS[key]}" for flag, key in [
+        ("--window-min", "window_min"),
+        ("--fail-threshold", "fail_threshold"),
+        ("--enum-threshold", "enum_threshold"),
+        ("--success-after", "success_after"),
+        ("--sudo-fail-threshold", "sudo_fail_threshold"),
+        ("--odd-start", "odd_start"),
+        ("--odd-end", "odd_end"),
+        ("--spray-window-min", "spray_window_min"),
+        ("--spray-min-failures", "spray_min_failures"),
+        ("--spray-min-ips", "spray_min_ips"),
+        ("--patient-window-min", "patient_window_min"),
+        ("--patient-min-failures", "patient_min_failures"),
+        ("--patient-min-ips", "patient_min_ips"),
+        ("--day-window-hours", "day_window_hours"),
+        ("--day-min-failures", "day_min_failures"),
+    ]))
     say("")
     return 0
 

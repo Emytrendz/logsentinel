@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import contextlib
+import io
 import tempfile
 import unittest
 from pathlib import Path
@@ -216,6 +218,24 @@ class TestCli(unittest.TestCase):
             code = main(["scan", "--authlog", classic, "--year", "2026", "--out", out,
                          "--formats", "console"])
         self.assertEqual(code, 0)
+
+
+class KnobsLineMatchesDefaults(unittest.TestCase):
+    """`list` prints the defaults, so a tuned default must not drift from the help."""
+
+    def test_every_default_is_advertised(self):
+        from logsentinel import cli
+        from logsentinel.detectors import DEFAULTS
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            cli.cmd_list(None)
+        printed = buf.getvalue()
+        for flag, key in [("--patient-min-failures", "patient_min_failures"),
+                          ("--patient-window-min", "patient_window_min"),
+                          ("--day-min-failures", "day_min_failures"),
+                          ("--fail-threshold", "fail_threshold")]:
+            self.assertIn(f"{flag} {DEFAULTS[key]}", printed)
+        self.assertNotIn("--patient-min-failures 24", printed)  # the old, stale value
 
 
 if __name__ == "__main__":
