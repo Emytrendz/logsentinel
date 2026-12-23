@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "logsentinel"
-version = "1.1.0"
-description = "Detect attackers in Linux auth logs: brute force, success-after-fail compromises, root probes, user enumeration, sudo escalation. Zero dependencies, SARIF and a live dashboard for CI and incident triage."
+version = "1.2.0"
+description = "Detect attackers in Linux auth logs: brute force, distributed credential stuffing, success-after-fail compromises, root probes, user enumeration, sudo escalation. Zero dependencies, SARIF for CI."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "Emmanuel Musa" }]
-keywords = ["security", "soc", "dfir", "auth-log", "brute-force", "ssh", "incident-response", "sarif", "dashboard"]
+keywords = ["security", "soc", "dfir", "auth-log", "brute-force", "credential-stuffing", "ssh", "incident-response", "sarif", "baseline"]
 classifiers = [
   "Programming Language :: Python :: 3",
   "License :: OSI Approved :: MIT License",
