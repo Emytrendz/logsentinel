@@ -1,0 +1,51 @@
+host,truth,expect,events,findings,critical,high,medium,low,score,grade,caught,false_alarm,verdict
+web01,benign,-,18,0,0,0,0,0,100,A,False,False,quiet - nothing anomalous
+api-edge,benign,-,30,0,0,0,0,0,100,A,False,False,quiet - nothing anomalous
+static-web,benign,-,6,0,0,0,0,0,100,A,False,False,quiet - nothing anomalous
+git-01,benign,-,24,0,0,0,0,0,100,A,False,False,quiet - nothing anomalous
+vault-01,benign,-,6,0,0,0,0,0,100,A,False,False,quiet - nothing anomalous
+proxy-01,benign,-,6,0,0,0,0,0,100,A,False,False,quiet - nothing anomalous
+db-replica,benign,-,6,0,0,0,0,0,100,A,False,False,quiet - nothing anomalous
+app-02,benign,-,12,0,0,0,0,0,100,A,False,False,quiet - nothing anomalous
+redis-01,benign,-,6,0,0,0,0,0,100,A,False,False,quiet - nothing anomalous
+lb-01,benign,-,6,0,0,0,0,0,100,A,False,False,quiet - nothing anomalous
+mail-gw,benign,-,6,0,0,0,0,0,100,A,False,False,quiet - nothing anomalous
+k8s-node,benign,-,27,1,0,0,1,0,92,A,False,False,quiet - nothing anomalous
+cron-retry,benign,-,51,1,0,0,1,0,92,A,False,False,quiet - nothing anomalous
+ci-runner,benign,-,7,1,0,0,1,0,92,A,False,False,quiet - nothing anomalous
+jumpbox,benign,-,6,1,0,0,0,1,97,A,False,False,quiet - nothing anomalous
+dev-vm,benign,-,6,1,0,0,0,1,97,A,False,False,quiet - nothing anomalous
+homelab-nas,benign,-,7,1,0,0,0,1,97,A,False,False,quiet - nothing anomalous
+backup-01,benign,-,7,1,0,0,0,1,97,A,False,False,quiet - nothing anomalous
+newhire-laptop,benign,-,4,1,0,0,1,0,92,A,False,False,quiet - nothing anomalous
+helpdesk,benign,-,5,0,0,0,0,0,100,A,False,False,quiet - nothing anomalous
+mon-01,benign,-,6,2,0,0,1,1,89,B,False,False,minor anomalies - skim the lows
+dns-resolver,benign,-,4,1,0,0,0,1,97,A,False,False,quiet - nothing anomalous
+cron-burst,benign,-,11,1,0,1,0,0,85,B,False,True,minor anomalies - skim the lows
+typo-storm,benign,-,8,1,1,0,0,0,75,B,False,True,minor anomalies - skim the lows
+bastion01,incident,success_after_failures,28,4,2,0,0,2,44,D,True,False,likely intrusion activity
+bastion02,incident,brute_force,43,1,1,0,0,0,75,B,True,False,minor anomalies - skim the lows
+jenkins,incident,brute_force,15,1,0,1,0,0,85,B,True,False,minor anomalies - skim the lows
+ssh-gw,incident,brute_force,15,1,0,1,0,0,85,B,True,False,minor anomalies - skim the lows
+web02,incident,success_after_failures,12,3,1,0,0,2,69,C,True,False,suspicious activity present
+postgres,incident,success_after_failures,11,2,1,0,0,1,72,C,True,False,suspicious activity present
+mail-relay,incident,distributed_failures,33,1,0,1,0,0,85,B,True,False,minor anomalies - skim the lows
+gray-zone,incident,distributed_failures,93,1,1,0,0,0,75,B,True,False,minor anomalies - skim the lows
+file-server,incident,distributed_failures,27,1,0,1,0,0,85,B,True,False,minor anomalies - skim the lows
+sso-proxy,incident,distributed_failures,33,1,0,1,0,0,85,B,True,False,minor anomalies - skim the lows
+db-primary,incident,user_enumeration,17,2,0,1,1,0,77,B,True,False,minor anomalies - skim the lows
+ftp-old,incident,user_enumeration,25,1,0,0,1,0,92,A,True,False,quiet - nothing anomalous
+legacy-app,incident,root_login,9,1,0,1,0,0,85,B,True,False,minor anomalies - skim the lows
+wiki-02,incident,root_login,7,2,1,0,1,0,67,C,True,False,suspicious activity present
+build-box-2,incident,sudo_failures,12,1,0,0,1,0,92,A,True,False,quiet - nothing anomalous
+jump-host,incident,escalation_to_root,7,1,0,0,0,1,97,A,True,False,quiet - nothing anomalous
+laptop-02,incident,success_after_failures,9,3,1,0,0,2,69,C,True,False,suspicious activity present
+cache-02,incident,distributed_failures,23,1,0,1,0,0,85,B,True,False,minor anomalies - skim the lows
+nas-02,incident,odd_hours_login,4,1,0,0,1,0,92,A,True,False,quiet - nothing anomalous
+slow-drip,incident,-,99,0,0,0,0,0,100,A,False,False,quiet - nothing anomalous
+rotate-all,incident,-,40,0,0,0,0,0,100,A,False,False,quiet - nothing anomalous
+enum-spread,incident,-,40,0,0,0,0,0,100,A,False,False,quiet - nothing anomalous
+patient-spray,incident,-,33,0,0,0,0,0,100,A,False,False,quiet - nothing anomalous
+two-then-in,incident,-,8,1,0,0,0,1,97,A,False,False,quiet - nothing anomalous
+stolen-key,incident,-,6,1,0,0,0,1,97,A,False,False,quiet - nothing anomalous
+key-brute,incident,brute_force,33,1,1,0,0,0,75,B,True,False,minor anomalies - skim the lows

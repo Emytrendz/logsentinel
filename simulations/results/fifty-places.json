@@ -1,0 +1,1162 @@
+{
+  "tool": "logsentinel 1.3.0",
+  "generated": "2026-12-23T19:41:25",
+  "places": [
+    {
+      "host": "web01",
+      "blurb": "public frontend, three engineers, key-only",
+      "truth": "benign",
+      "expect": "-",
+      "events": 18,
+      "bytes": 1710,
+      "findings": 0,
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "score": 100,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [],
+      "caught": false,
+      "false_alarm": false,
+      "top": []
+    },
+    {
+      "host": "api-edge",
+      "blurb": "API edge, five engineers, key-only",
+      "truth": "benign",
+      "expect": "-",
+      "events": 30,
+      "bytes": 2932,
+      "findings": 0,
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "score": 100,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [],
+      "caught": false,
+      "false_alarm": false,
+      "top": []
+    },
+    {
+      "host": "static-web",
+      "blurb": "one deploy login a day",
+      "truth": "benign",
+      "expect": "-",
+      "events": 6,
+      "bytes": 608,
+      "findings": 0,
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "score": 100,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [],
+      "caught": false,
+      "false_alarm": false,
+      "top": []
+    },
+    {
+      "host": "git-01",
+      "blurb": "git server, key auth, four devs",
+      "truth": "benign",
+      "expect": "-",
+      "events": 24,
+      "bytes": 2288,
+      "findings": 0,
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "score": 100,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [],
+      "caught": false,
+      "false_alarm": false,
+      "top": []
+    },
+    {
+      "host": "vault-01",
+      "blurb": "secrets box, key-only, one operator",
+      "truth": "benign",
+      "expect": "-",
+      "events": 6,
+      "bytes": 578,
+      "findings": 0,
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "score": 100,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [],
+      "caught": false,
+      "false_alarm": false,
+      "top": []
+    },
+    {
+      "host": "proxy-01",
+      "blurb": "egress proxy, key-only",
+      "truth": "benign",
+      "expect": "-",
+      "events": 6,
+      "bytes": 596,
+      "findings": 0,
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "score": 100,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [],
+      "caught": false,
+      "false_alarm": false,
+      "top": []
+    },
+    {
+      "host": "db-replica",
+      "blurb": "replica, dba checks it daily",
+      "truth": "benign",
+      "expect": "-",
+      "events": 6,
+      "bytes": 590,
+      "findings": 0,
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "score": 100,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [],
+      "caught": false,
+      "false_alarm": false,
+      "top": []
+    },
+    {
+      "host": "app-02",
+      "blurb": "app node, two engineers",
+      "truth": "benign",
+      "expect": "-",
+      "events": 12,
+      "bytes": 1162,
+      "findings": 0,
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "score": 100,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [],
+      "caught": false,
+      "false_alarm": false,
+      "top": []
+    },
+    {
+      "host": "redis-01",
+      "blurb": "cache node, key-only, nobody types",
+      "truth": "benign",
+      "expect": "-",
+      "events": 6,
+      "bytes": 596,
+      "findings": 0,
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "score": 100,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [],
+      "caught": false,
+      "false_alarm": false,
+      "top": []
+    },
+    {
+      "host": "lb-01",
+      "blurb": "load balancer, key-only",
+      "truth": "benign",
+      "expect": "-",
+      "events": 6,
+      "bytes": 578,
+      "findings": 0,
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "score": 100,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [],
+      "caught": false,
+      "false_alarm": false,
+      "top": []
+    },
+    {
+      "host": "mail-gw",
+      "blurb": "mail gateway, postfix account daily",
+      "truth": "benign",
+      "expect": "-",
+      "events": 6,
+      "bytes": 596,
+      "findings": 0,
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "score": 100,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [],
+      "caught": false,
+      "false_alarm": false,
+      "top": []
+    },
+    {
+      "host": "k8s-node",
+      "blurb": "broken cron: one failed login every hour",
+      "truth": "benign",
+      "expect": "-",
+      "events": 27,
+      "bytes": 2972,
+      "findings": 1,
+      "critical": 0,
+      "high": 0,
+      "medium": 1,
+      "low": 0,
+      "score": 92,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [
+        "odd_hours_login"
+      ],
+      "caught": false,
+      "false_alarm": false,
+      "top": [
+        "medium: monitoring logged in at 02:01 from 10.0.4.20"
+      ]
+    },
+    {
+      "host": "cron-retry",
+      "blurb": "retry loop: two failures an hour, all day",
+      "truth": "benign",
+      "expect": "-",
+      "events": 51,
+      "bytes": 5738,
+      "findings": 1,
+      "critical": 0,
+      "high": 0,
+      "medium": 1,
+      "low": 0,
+      "score": 92,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [
+        "odd_hours_login"
+      ],
+      "caught": false,
+      "false_alarm": false,
+      "top": [
+        "medium: monitoring logged in at 02:01 from 10.0.4.20"
+      ]
+    },
+    {
+      "host": "ci-runner",
+      "blurb": "build agent whose sudo password went stale",
+      "truth": "benign",
+      "expect": "-",
+      "events": 7,
+      "bytes": 897,
+      "findings": 1,
+      "critical": 0,
+      "high": 0,
+      "medium": 1,
+      "low": 0,
+      "score": 92,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [
+        "sudo_failures"
+      ],
+      "caught": false,
+      "false_alarm": false,
+      "top": [
+        "medium: 4 failed sudo/su authentications for runner"
+      ]
+    },
+    {
+      "host": "jumpbox",
+      "blurb": "admin doing admin things via sudo, as usual",
+      "truth": "benign",
+      "expect": "-",
+      "events": 6,
+      "bytes": 686,
+      "findings": 1,
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 1,
+      "score": 97,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [
+        "escalation_to_root"
+      ],
+      "caught": false,
+      "false_alarm": false,
+      "top": [
+        "low: ops ran 3 root-level command(s) via sudo/su"
+      ]
+    },
+    {
+      "host": "dev-vm",
+      "blurb": "developer logging in from a hotel abroad",
+      "truth": "benign",
+      "expect": "-",
+      "events": 6,
+      "bytes": 597,
+      "findings": 1,
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 1,
+      "score": 97,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [
+        "new_source_ip"
+      ],
+      "caught": false,
+      "false_alarm": false,
+      "top": [
+        "low: emmanuel logged in from 198.51.100.7 - first appearance for this user"
+      ]
+    },
+    {
+      "host": "homelab-nas",
+      "blurb": "one human awake at 01:20, logging in at 01:20",
+      "truth": "benign",
+      "expect": "-",
+      "events": 7,
+      "bytes": 721,
+      "findings": 1,
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 1,
+      "score": 97,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [
+        "odd_hours_login"
+      ],
+      "caught": false,
+      "false_alarm": false,
+      "top": [
+        "low: owner logged in at 01:20 from 192.0.2.44"
+      ]
+    },
+    {
+      "host": "backup-01",
+      "blurb": "nightly backup job at 03:40 - odd hours, real job",
+      "truth": "benign",
+      "expect": "-",
+      "events": 7,
+      "bytes": 714,
+      "findings": 1,
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 1,
+      "score": 97,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [
+        "odd_hours_login"
+      ],
+      "caught": false,
+      "false_alarm": false,
+      "top": [
+        "low: backup logged in at 03:40 from 192.0.2.44"
+      ]
+    },
+    {
+      "host": "newhire-laptop",
+      "blurb": "new starter's first login, 04:30, her only one",
+      "truth": "benign",
+      "expect": "-",
+      "events": 4,
+      "bytes": 426,
+      "findings": 1,
+      "critical": 0,
+      "high": 0,
+      "medium": 1,
+      "low": 0,
+      "score": 92,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [
+        "odd_hours_login"
+      ],
+      "caught": false,
+      "false_alarm": false,
+      "top": [
+        "medium: dana logged in at 04:30 from 192.0.2.44"
+      ]
+    },
+    {
+      "host": "helpdesk",
+      "blurb": "two fat-fingered passwords, then in",
+      "truth": "benign",
+      "expect": "-",
+      "events": 5,
+      "bytes": 535,
+      "findings": 0,
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "score": 100,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [],
+      "caught": false,
+      "false_alarm": false,
+      "top": []
+    },
+    {
+      "host": "mon-01",
+      "blurb": "monitoring agent, key auth every few hours",
+      "truth": "benign",
+      "expect": "-",
+      "events": 6,
+      "bytes": 608,
+      "findings": 2,
+      "critical": 0,
+      "high": 0,
+      "medium": 1,
+      "low": 1,
+      "score": 89,
+      "grade": "B",
+      "verdict": "minor anomalies - skim the lows",
+      "detectors": [
+        "odd_hours_login"
+      ],
+      "caught": false,
+      "false_alarm": false,
+      "top": [
+        "medium: monitoring logged in at 00:14 from 203.0.113.5",
+        "low: monitoring logged in at 00:14 from 203.0.113.5"
+      ]
+    },
+    {
+      "host": "dns-resolver",
+      "blurb": "recursive resolver, sudo commands only",
+      "truth": "benign",
+      "expect": "-",
+      "events": 4,
+      "bytes": 449,
+      "findings": 1,
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 1,
+      "score": 97,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [
+        "escalation_to_root"
+      ],
+      "caught": false,
+      "false_alarm": false,
+      "top": [
+        "low: netops ran 1 root-level command(s) via sudo/su"
+      ]
+    },
+    {
+      "host": "cron-burst",
+      "blurb": "deploy script retrying 8 times in 8 minutes",
+      "truth": "benign",
+      "expect": "-",
+      "events": 11,
+      "bytes": 1216,
+      "findings": 1,
+      "critical": 0,
+      "high": 1,
+      "medium": 0,
+      "low": 0,
+      "score": 85,
+      "grade": "B",
+      "verdict": "minor anomalies - skim the lows",
+      "detectors": [
+        "brute_force"
+      ],
+      "caught": false,
+      "false_alarm": true,
+      "top": [
+        "high: 8 failed passwords from 10.0.7.31 in 10 min"
+      ]
+    },
+    {
+      "host": "typo-storm",
+      "blurb": "human typed five wrong passwords, then the right one",
+      "truth": "benign",
+      "expect": "-",
+      "events": 8,
+      "bytes": 875,
+      "findings": 1,
+      "critical": 1,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "score": 75,
+      "grade": "B",
+      "verdict": "minor anomalies - skim the lows",
+      "detectors": [
+        "success_after_failures"
+      ],
+      "caught": false,
+      "false_alarm": true,
+      "top": [
+        "critical: alice logged in from 203.0.113.5 after 5 failures from the same IP"
+      ]
+    },
+    {
+      "host": "bastion01",
+      "blurb": "brute force on the front door, then a login that lands",
+      "truth": "incident",
+      "expect": "success_after_failures",
+      "events": 28,
+      "bytes": 3116,
+      "findings": 4,
+      "critical": 2,
+      "high": 0,
+      "medium": 0,
+      "low": 2,
+      "score": 44,
+      "grade": "D",
+      "verdict": "likely intrusion activity",
+      "detectors": [
+        "brute_force",
+        "new_source_ip",
+        "odd_hours_login",
+        "success_after_failures"
+      ],
+      "caught": true,
+      "false_alarm": false,
+      "top": [
+        "critical: 22 failed passwords from 45.155.205.233 in 10 min",
+        "critical: ops logged in from 45.155.205.233 after 22 failures from the same IP",
+        "low: ops logged in at 02:21 from 45.155.205.233"
+      ]
+    },
+    {
+      "host": "bastion02",
+      "blurb": "40 failed passwords from one address, no success",
+      "truth": "incident",
+      "expect": "brute_force",
+      "events": 43,
+      "bytes": 4852,
+      "findings": 1,
+      "critical": 1,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "score": 75,
+      "grade": "B",
+      "verdict": "minor anomalies - skim the lows",
+      "detectors": [
+        "brute_force"
+      ],
+      "caught": true,
+      "false_alarm": false,
+      "top": [
+        "critical: 40 failed passwords from 45.141.215.90 in 10 min"
+      ]
+    },
+    {
+      "host": "jenkins",
+      "blurb": "twelve failed passwords from one address in ten minutes",
+      "truth": "incident",
+      "expect": "brute_force",
+      "events": 15,
+      "bytes": 1678,
+      "findings": 1,
+      "critical": 0,
+      "high": 1,
+      "medium": 0,
+      "low": 0,
+      "score": 85,
+      "grade": "B",
+      "verdict": "minor anomalies - skim the lows",
+      "detectors": [
+        "brute_force"
+      ],
+      "caught": true,
+      "false_alarm": false,
+      "top": [
+        "high: 12 failed passwords from 5.188.206.14 in 10 min"
+      ]
+    },
+    {
+      "host": "ssh-gw",
+      "blurb": "12 failures in ten minutes from one host",
+      "truth": "incident",
+      "expect": "brute_force",
+      "events": 15,
+      "bytes": 1633,
+      "findings": 1,
+      "critical": 0,
+      "high": 1,
+      "medium": 0,
+      "low": 0,
+      "score": 85,
+      "grade": "B",
+      "verdict": "minor anomalies - skim the lows",
+      "detectors": [
+        "brute_force"
+      ],
+      "caught": true,
+      "false_alarm": false,
+      "top": [
+        "high: 12 failed passwords from 212.83.160.9 in 10 min"
+      ]
+    },
+    {
+      "host": "web02",
+      "blurb": "six misses, then the password that worked",
+      "truth": "incident",
+      "expect": "success_after_failures",
+      "events": 12,
+      "bytes": 1264,
+      "findings": 3,
+      "critical": 1,
+      "high": 0,
+      "medium": 0,
+      "low": 2,
+      "score": 69,
+      "grade": "C",
+      "verdict": "suspicious activity present",
+      "detectors": [
+        "new_source_ip",
+        "odd_hours_login",
+        "success_after_failures"
+      ],
+      "caught": true,
+      "false_alarm": false,
+      "top": [
+        "critical: deploy logged in from 91.240.118.172 after 6 failures from the same IP",
+        "low: deploy logged in at 04:44 from 91.240.118.172",
+        "low: deploy logged in from 91.240.118.172 - first appearance for this user"
+      ]
+    },
+    {
+      "host": "postgres",
+      "blurb": "five misses then a hit on the database host",
+      "truth": "incident",
+      "expect": "success_after_failures",
+      "events": 11,
+      "bytes": 1199,
+      "findings": 2,
+      "critical": 1,
+      "high": 0,
+      "medium": 0,
+      "low": 1,
+      "score": 72,
+      "grade": "C",
+      "verdict": "suspicious activity present",
+      "detectors": [
+        "new_source_ip",
+        "success_after_failures"
+      ],
+      "caught": true,
+      "false_alarm": false,
+      "top": [
+        "critical: postgres logged in from 103.75.190.11 after 5 failures from the same IP",
+        "low: postgres logged in from 103.75.190.11 - first appearance for this user"
+      ]
+    },
+    {
+      "host": "mail-relay",
+      "blurb": "credential stuffing: 30 failures, 10 IPs, 3 each",
+      "truth": "incident",
+      "expect": "distributed_failures",
+      "events": 33,
+      "bytes": 3808,
+      "findings": 1,
+      "critical": 0,
+      "high": 1,
+      "medium": 0,
+      "low": 0,
+      "score": 85,
+      "grade": "B",
+      "verdict": "minor anomalies - skim the lows",
+      "detectors": [
+        "distributed_failures"
+      ],
+      "caught": true,
+      "false_alarm": false,
+      "top": [
+        "high: 30 failed passwords for admin from 10 IPs in 30 min - credential stuffing"
+      ]
+    },
+    {
+      "host": "gray-zone",
+      "blurb": "credential stuffing where each source is >8 tries but no burst",
+      "truth": "incident",
+      "expect": "distributed_failures",
+      "events": 93,
+      "bytes": 10729,
+      "findings": 1,
+      "critical": 1,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "score": 75,
+      "grade": "B",
+      "verdict": "minor anomalies - skim the lows",
+      "detectors": [
+        "distributed_failures"
+      ],
+      "caught": true,
+      "false_alarm": false,
+      "top": [
+        "critical: 90 failed passwords for admin from 10 IPs in 30 min - credential stuffing"
+      ]
+    },
+    {
+      "host": "file-server",
+      "blurb": "24 failures across four addresses, six each",
+      "truth": "incident",
+      "expect": "distributed_failures",
+      "events": 27,
+      "bytes": 3100,
+      "findings": 1,
+      "critical": 0,
+      "high": 1,
+      "medium": 0,
+      "low": 0,
+      "score": 85,
+      "grade": "B",
+      "verdict": "minor anomalies - skim the lows",
+      "detectors": [
+        "distributed_failures"
+      ],
+      "caught": true,
+      "false_alarm": false,
+      "top": [
+        "high: 24 failed passwords for ftp from 4 IPs in 30 min - credential stuffing"
+      ]
+    },
+    {
+      "host": "sso-proxy",
+      "blurb": "30 failures across six addresses against one account",
+      "truth": "incident",
+      "expect": "distributed_failures",
+      "events": 33,
+      "bytes": 3849,
+      "findings": 1,
+      "critical": 0,
+      "high": 1,
+      "medium": 0,
+      "low": 0,
+      "score": 85,
+      "grade": "B",
+      "verdict": "minor anomalies - skim the lows",
+      "detectors": [
+        "distributed_failures"
+      ],
+      "caught": true,
+      "false_alarm": false,
+      "top": [
+        "high: 30 failed passwords for svc-sso from 6 IPs in 30 min - credential stuffing"
+      ]
+    },
+    {
+      "host": "db-primary",
+      "blurb": "username fishing, then root probes",
+      "truth": "incident",
+      "expect": "user_enumeration",
+      "events": 17,
+      "bytes": 1794,
+      "findings": 2,
+      "critical": 0,
+      "high": 1,
+      "medium": 1,
+      "low": 0,
+      "score": 77,
+      "grade": "B",
+      "verdict": "minor anomalies - skim the lows",
+      "detectors": [
+        "root_login",
+        "user_enumeration"
+      ],
+      "caught": true,
+      "false_alarm": false,
+      "top": [
+        "high: root over SSH: 1 attempts (0 accepted) from 185.220.101.34",
+        "medium: 14 invalid-user probes from 185.220.101.34 - username fishing"
+      ]
+    },
+    {
+      "host": "ftp-old",
+      "blurb": "22 invalid usernames from one address",
+      "truth": "incident",
+      "expect": "user_enumeration",
+      "events": 25,
+      "bytes": 2526,
+      "findings": 1,
+      "critical": 0,
+      "high": 0,
+      "medium": 1,
+      "low": 0,
+      "score": 92,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [
+        "user_enumeration"
+      ],
+      "caught": true,
+      "false_alarm": false,
+      "top": [
+        "medium: 22 invalid-user probes from 141.98.10.62 - username fishing"
+      ]
+    },
+    {
+      "host": "legacy-app",
+      "blurb": "six root login attempts, all refused",
+      "truth": "incident",
+      "expect": "root_login",
+      "events": 9,
+      "bytes": 994,
+      "findings": 1,
+      "critical": 0,
+      "high": 1,
+      "medium": 0,
+      "low": 0,
+      "score": 85,
+      "grade": "B",
+      "verdict": "minor anomalies - skim the lows",
+      "detectors": [
+        "root_login"
+      ],
+      "caught": true,
+      "false_alarm": false,
+      "top": [
+        "high: root over SSH: 6 attempts (0 accepted) from 80.94.95.226"
+      ]
+    },
+    {
+      "host": "wiki-02",
+      "blurb": "root logged in at 04:10 - and it worked",
+      "truth": "incident",
+      "expect": "root_login",
+      "events": 7,
+      "bytes": 729,
+      "findings": 2,
+      "critical": 1,
+      "high": 0,
+      "medium": 1,
+      "low": 0,
+      "score": 67,
+      "grade": "C",
+      "verdict": "suspicious activity present",
+      "detectors": [
+        "odd_hours_login",
+        "root_login"
+      ],
+      "caught": true,
+      "false_alarm": false,
+      "top": [
+        "critical: root over SSH: 3 attempts (1 accepted) from 194.26.29.113",
+        "medium: root logged in at 04:11 from 194.26.29.113"
+      ]
+    },
+    {
+      "host": "build-box-2",
+      "blurb": "nine failed sudo authentications for one user",
+      "truth": "incident",
+      "expect": "sudo_failures",
+      "events": 12,
+      "bytes": 1687,
+      "findings": 1,
+      "critical": 0,
+      "high": 0,
+      "medium": 1,
+      "low": 0,
+      "score": 92,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [
+        "sudo_failures"
+      ],
+      "caught": true,
+      "false_alarm": false,
+      "top": [
+        "medium: 9 failed sudo/su authentications for builder"
+      ]
+    },
+    {
+      "host": "jump-host",
+      "blurb": "the insider: known user, known IP, four root commands",
+      "truth": "incident",
+      "expect": "escalation_to_root",
+      "events": 7,
+      "bytes": 855,
+      "findings": 1,
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 1,
+      "score": 97,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [
+        "escalation_to_root"
+      ],
+      "caught": true,
+      "false_alarm": false,
+      "top": [
+        "low: bob ran 4 root-level command(s) via sudo/su"
+      ]
+    },
+    {
+      "host": "laptop-02",
+      "blurb": "three misses then a successful password login at 04:00",
+      "truth": "incident",
+      "expect": "success_after_failures",
+      "events": 9,
+      "bytes": 976,
+      "findings": 3,
+      "critical": 1,
+      "high": 0,
+      "medium": 0,
+      "low": 2,
+      "score": 69,
+      "grade": "C",
+      "verdict": "suspicious activity present",
+      "detectors": [
+        "new_source_ip",
+        "odd_hours_login",
+        "success_after_failures"
+      ],
+      "caught": true,
+      "false_alarm": false,
+      "top": [
+        "critical: emmanuel logged in from 91.240.118.172 after 3 failures from the same IP",
+        "low: emmanuel logged in at 04:03 from 91.240.118.172",
+        "low: emmanuel logged in from 91.240.118.172 - first appearance for this user"
+      ]
+    },
+    {
+      "host": "cache-02",
+      "blurb": "20 failures across four addresses at 02:00",
+      "truth": "incident",
+      "expect": "distributed_failures",
+      "events": 23,
+      "bytes": 2610,
+      "findings": 1,
+      "critical": 0,
+      "high": 1,
+      "medium": 0,
+      "low": 0,
+      "score": 85,
+      "grade": "B",
+      "verdict": "minor anomalies - skim the lows",
+      "detectors": [
+        "distributed_failures"
+      ],
+      "caught": true,
+      "false_alarm": false,
+      "top": [
+        "high: 20 failed passwords for cache from 4 IPs in 30 min - credential stuffing"
+      ]
+    },
+    {
+      "host": "nas-02",
+      "blurb": "first-ever login for a user, at 02:15",
+      "truth": "incident",
+      "expect": "odd_hours_login",
+      "events": 4,
+      "bytes": 398,
+      "findings": 1,
+      "critical": 0,
+      "high": 0,
+      "medium": 1,
+      "low": 0,
+      "score": 92,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [
+        "odd_hours_login"
+      ],
+      "caught": true,
+      "false_alarm": false,
+      "top": [
+        "medium: guest logged in at 02:15 from 192.0.2.44"
+      ]
+    },
+    {
+      "host": "slow-drip",
+      "blurb": "patient single source: 96 failures, one every 15 min",
+      "truth": "incident",
+      "expect": "-",
+      "events": 99,
+      "bytes": 11530,
+      "findings": 0,
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "score": 100,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [],
+      "caught": false,
+      "false_alarm": false,
+      "top": []
+    },
+    {
+      "host": "rotate-all",
+      "blurb": "40 attempts, 40 addresses, 40 usernames, one each",
+      "truth": "incident",
+      "expect": "-",
+      "events": 40,
+      "bytes": 4680,
+      "findings": 0,
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "score": 100,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [],
+      "caught": false,
+      "false_alarm": false,
+      "top": []
+    },
+    {
+      "host": "enum-spread",
+      "blurb": "40 invalid usernames across ten addresses, four each",
+      "truth": "incident",
+      "expect": "-",
+      "events": 40,
+      "bytes": 4236,
+      "findings": 0,
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "score": 100,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [],
+      "caught": false,
+      "false_alarm": false,
+      "top": []
+    },
+    {
+      "host": "patient-spray",
+      "blurb": "30 failures, ten addresses, spread over 90 minutes",
+      "truth": "incident",
+      "expect": "-",
+      "events": 33,
+      "bytes": 3907,
+      "findings": 0,
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "score": 100,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [],
+      "caught": false,
+      "false_alarm": false,
+      "top": []
+    },
+    {
+      "host": "two-then-in",
+      "blurb": "only two failures before the password landed",
+      "truth": "incident",
+      "expect": "-",
+      "events": 8,
+      "bytes": 856,
+      "findings": 1,
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 1,
+      "score": 97,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [
+        "new_source_ip"
+      ],
+      "caught": false,
+      "false_alarm": false,
+      "top": [
+        "low: deploy logged in from 45.155.205.233 - first appearance for this user"
+      ]
+    },
+    {
+      "host": "stolen-key",
+      "blurb": "no failures at all: a valid key used from a new address",
+      "truth": "incident",
+      "expect": "-",
+      "events": 6,
+      "bytes": 603,
+      "findings": 1,
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 1,
+      "score": 97,
+      "grade": "A",
+      "verdict": "quiet - nothing anomalous",
+      "detectors": [
+        "new_source_ip"
+      ],
+      "caught": false,
+      "false_alarm": false,
+      "top": [
+        "low: alice logged in from 198.51.100.9 - first appearance for this user"
+      ]
+    },
+    {
+      "host": "key-brute",
+      "blurb": "30 failed public-key attempts from one address",
+      "truth": "incident",
+      "expect": "brute_force",
+      "events": 33,
+      "bytes": 3772,
+      "findings": 1,
+      "critical": 1,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "score": 75,
+      "grade": "B",
+      "verdict": "minor anomalies - skim the lows",
+      "detectors": [
+        "brute_force"
+      ],
+      "caught": true,
+      "false_alarm": false,
+      "top": [
+        "critical: 30 failed passwords from 45.155.205.233 in 10 min"
+      ]
+    }
+  ]
+}

@@ -116,5 +116,37 @@ class DistributedThresholdsAreTunable(unittest.TestCase):
             detect_distributed_failures(spray(), opts(spray_min_failures=99)), [])
 
 
+class DistributedYieldsToBruteForceOnlyOnARealBurst(unittest.TestCase):
+    """A source's *total* is not a burst; a burst inside the burst window is.
+
+    Found by the fifty-place simulation (`gray-zone`): ten sources with nine
+    failures each, spread over 24 minutes, scored 100/A - `distributed_failures`
+    declined because 9 >= fail_threshold, and `brute_force` declined because no
+    ten-minute window ever held eight. Yielding on the total left that account
+    covered by nobody.
+    """
+
+    def test_nine_per_source_over_24_minutes_is_still_a_spray(self):
+        events = []
+        for round_no in range(3):
+            for j in range(10):
+                for n in range(3):
+                    events.append(fail("admin", f"45.155.{j}.{10 + j}",
+                                       round_no * 9 + n))
+        found = detect_distributed_failures(events, opts())
+        self.assertEqual(len(found), 1, "the total per source is 9, but no burst exists")
+        self.assertEqual(found[0]["severity"], "critical")
+        self.assertEqual(found[0]["details"]["max_per_ip"], 9)
+
+    def test_a_real_burst_from_one_source_is_left_to_brute_force(self):
+        events = [fail("admin", f"45.155.{j}.{10 + j}", j * 2) for j in range(4)]
+        for i in range(12):  # one source, twelve tries inside ten minutes
+            events.append(fail("admin", "91.240.118.172", i))
+        self.assertEqual(detect_distributed_failures(events, opts()), [],
+                         "brute_force owns a bursting source")
+        fired = {f["detector"] for f in run_all(events, {})}
+        self.assertIn("brute_force", fired)
+
+
 if __name__ == "__main__":
     unittest.main()

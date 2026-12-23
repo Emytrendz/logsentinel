@@ -38,7 +38,7 @@ class TestScanLog(unittest.TestCase):
         for finding in payload["findings"]:
             self.assertTrue(finding["evidence"])
             self.assertIn(finding["severity"], ("critical", "high", "medium", "low"))
-        self.assertEqual(payload["meta"]["tool_version"], "1.2.0")
+        self.assertEqual(payload["meta"]["tool_version"], "1.3.0")
         json.dumps(payload, default=str)  # the API must be JSON-serialisable
 
     def test_options_reach_the_detectors(self):
@@ -92,7 +92,7 @@ class TestPage(unittest.TestCase):
         self.assertIn("logsentinel", page)
         self.assertIn("/var/log/auth.log", page)
         self.assertIn("setInterval(refresh, 7000)", page)
-        self.assertIn("1.2.0", page)
+        self.assertIn("1.3.0", page)
         self.assertNotIn("__REFRESH_MS__", page)
 
     def test_source_is_html_escaped(self):

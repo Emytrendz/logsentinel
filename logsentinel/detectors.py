@@ -262,13 +262,19 @@ def detect_distributed_failures(events, opts) -> list[dict]:
         if len(best) < min_failures:
             continue
 
-        per_source: dict[str, int] = {}
+        by_source: dict[str, list[dict]] = {}
         for e in best:
-            per_source[e["src_ip"]] = per_source.get(e["src_ip"], 0) + 1
+            by_source.setdefault(e["src_ip"], []).append(e)
+        per_source = {ip: len(evs) for ip, evs in by_source.items()}
         if len(per_source) < min_ips:
             continue
-        if max(per_source.values()) >= per_ip_cap:
-            continue  # that single source is a burst; brute_force owns it
+        # Yield only when a source *actually bursts* inside the burst window -
+        # that case is brute_force's. A source that merely accumulated more
+        # than fail_threshold failures across the whole spray window is not a
+        # burst: nine tries spread over 24 minutes trips neither window, so
+        # checking the total here would leave the account uncovered.
+        if any(_burst(evs, opts["window_min"], per_ip_cap) for evs in by_source.values()):
+            continue
 
         severity = "critical" if len(best) >= min_failures * 2 else "high"
         findings.append(_finding(
