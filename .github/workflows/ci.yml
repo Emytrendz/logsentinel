@@ -97,6 +97,12 @@ jobs:
           assert gz["caught"], "gray-zone regressed: 90 failures against one account went unseen"
           assert "distributed_failures" in gz["detectors"], gz["detectors"]
           assert not gz["false_alarm"]
+          # The patient source: 96 failures a day must not be invisible.
+          sd = rows["slow-drip"]
+          assert "slow_spray" in sd["detectors"], "patient source regressed to invisible"
+          assert not sd["false_alarm"], "slow-drip is an incident, not a false alarm"
+          # A retrying cron job must stay under the line.
+          assert rows["cron-retry"]["detectors"].count("slow_spray") == 0
           # And the documented detections must keep working.
           for host, detector in [("mail-relay", "distributed_failures"),
                                  ("bastion02", "brute_force"),
