@@ -101,6 +101,12 @@ jobs:
           sd = rows["slow-drip"]
           assert "slow_spray" in sd["detectors"], "patient source regressed to invisible"
           assert not sd["false_alarm"], "slow-drip is an incident, not a false alarm"
+          # The slowed-down spray: 30 failures over 90 minutes from ten sources.
+          ps = rows["patient-spray"]
+          assert "patient_spray" in ps["detectors"], "slow stuffing regressed to invisible"
+          assert not ps["false_alarm"]
+          # And it must not double-report what the fast horizon already owns.
+          assert rows["gray-zone"]["detectors"].count("patient_spray") == 0
           # A retrying cron job must stay under the line.
           assert rows["cron-retry"]["detectors"].count("slow_spray") == 0
           # And the documented detections must keep working.
