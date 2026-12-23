@@ -20,6 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from logsentinel import __version__ as _VERSION
 from logsentinel.detectors import run_all  # noqa: E402
 from logsentinel.parsers import parse_file  # noqa: E402
 from logsentinel.scoring import summarize  # noqa: E402
@@ -222,6 +223,10 @@ SCENARIOS = [
 ]
 
 
+def _version() -> str:
+    return _VERSION
+
+
 def run() -> dict:
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "logs").mkdir(exist_ok=True)
@@ -250,7 +255,7 @@ def run() -> dict:
         })
 
     payload = {
-        "tool": "logsentinel 1.1.0",
+        "tool": f"logsentinel {_version()}",
         "generated": datetime.now().isoformat(timespec="seconds"),
         "places": rows,
     }
@@ -295,11 +300,13 @@ def render_markdown(payload: dict) -> str:
             out.append("- no findings: with these defaults, nothing crossed a threshold")
         out.append("")
     out += ["## The two places that matter most", "",
-            "**`mail-relay` - credential stuffing reads as clean.** Thirty failed passwords, "
-            "three per IP, so no per-IP burst ever exists. The log scores 100/A while an "
-            "account is being hammered from a botnet. That is the honest shape of a per-IP "
-            "heuristic, and the reason the roadmap has `--baseline` diffing: the aggregate is "
-            "visible, the single IP is not.", "",
+            "**`mail-relay` - credential stuffing, caught by aggregation only.** Thirty failed "
+            "passwords, three per IP: no per-IP burst ever exists, so `brute_force` cannot see "
+            "it. Since v1.2.0 the `distributed_failures` detector does - it groups failures by "
+            "*account* and requires many sources, which is the inverse question. On v1.1.0 this "
+            "host scored 100/A with zero findings; it now scores 85/B with one high. Keeping the "
+            "before/after in this file is deliberate: the gap was not found by reading the code, "
+            "it was found by running the tool on a log nobody had tuned for.", "",
             "**`jump-host` - the insider is a low finding.** A known user on a known IP at "
             "10:11 running `cat /etc/shadow`, `rsync`, `scp` and `tar` as root produces one "
             "low-severity escalation finding (97, grade A). Nothing about the *auth* was "
