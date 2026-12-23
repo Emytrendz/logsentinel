@@ -34,6 +34,16 @@ jobs:
         run: |
           printf '2026-12-24T09:15:02.000000+00:00 web01 sshd[5001]: Accepted publickey for deploy from 203.0.113.5 port 51422 ssh2\n2026-12-24T09:15:03.000000+00:00 web01 sshd[5001]: session opened for user deploy by (uid=0)\n2026-12-24T17:03:22.000000+00:00 web01 sshd[5001]: session closed for user deploy\n' > /tmp/quiet.log
           python -m logsentinel scan --authlog /tmp/quiet.log --out reports/quiet --min-score 90
+      - name: Dashboard - serves, re-scans, stays loopback
+        run: |
+          python -m logsentinel lab --out /tmp/attack-night.log > /dev/null
+          python -m logsentinel serve --authlog /tmp/attack-night.log --port 8811 &
+          SERVE=$!
+          sleep 2
+          curl -fsS http://127.0.0.1:8811/ | grep -q "logsentinel"
+          curl -fsS http://127.0.0.1:8811/api/report | python -c "import json,sys; d=json.load(sys.stdin); assert d['summary']['grade']=='F', d['summary']; assert d['findings'][0]['evidence']"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8811/nope)" = "404"
+          kill $SERVE
       - name: Upload report
         if: matrix.python-version == '3.13'
         uses: actions/upload-artifact@v4

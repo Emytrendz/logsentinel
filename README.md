@@ -2,7 +2,7 @@
 
 # logsentinel
 
-**Detect the attacker in your auth logs with one command.** 8 detectors over Linux `auth.log` - brute force, success-after-fail compromises, root probes, username fishing, sudo escalation, odd-hours logins, first-time source IPs. Severity-weighted scoring, SARIF for CI, and a built-in synthetic "night of the attack" generator so every number below is reproducible offline. Zero dependencies, reads plain files, nothing leaves your machine.
+**Detect the attacker in your auth logs with one command.** 8 detectors over Linux `auth.log` - brute force, success-after-fail compromises, root probes, username fishing, sudo escalation, odd-hours logins, first-time source IPs. Severity-weighted scoring, SARIF for CI, a live dashboard, and a built-in synthetic "night of the attack" generator so every number below is reproducible offline. Zero dependencies, reads plain files, nothing leaves your machine.
 
 ```bash
 python -m logsentinel scan --authlog /var/log/auth.log
@@ -34,12 +34,32 @@ python -m logsentinel scan --authlog attack-night.log --out reports --formats md
 
 The interesting one is `success_after_failures`: the same IP that failed 17 times then succeeded once. No single line in the log is an attack - the *sequence* is. That is the same lesson the multi-turn chapter of [`llm-redteam`](https://github.com/Emytrendz/llm-redteam) teaches from the other side: per-message (or per-line) judgment misses what only a window can see.
 
+## The dashboard
+
+`logsentinel serve` puts the same findings on a live page - score gauge, severity
+filter, and every finding one click away from the raw lines that produced it.
+
+```bash
+python -m logsentinel serve --authlog /var/log/auth.log
+# > serving http://127.0.0.1:8800 (4/100 grade F, 10 finding(s))
+```
+
+Every page refresh re-scans the file, so leave it open on a box you are investigating
+and the view keeps up with the log as new lines land. Still one dependency-free
+command: the HTML is a string, the data is `/api/report`, and thresholds are the same
+flags `scan` takes.
+
+It binds `127.0.0.1` and has no authentication, on purpose - it serves the contents of
+an auth log, so `--host 0.0.0.0` is a decision the tool makes you type out loud (and
+warns about when you do).
+
 ## Quick start
 
 ```bash
 git clone https://github.com/Emytrendz/logsentinel.git && cd logsentinel
 python -m logsentinel lab --out attack-night.log        # synthetic attack, offline
 python -m logsentinel scan --authlog attack-night.log   # watch all 8 detectors fire
+python -m logsentinel serve --authlog attack-night.log  # ... or open it as a dashboard
 
 # your real log (classic syslog or rsyslog ISO, auto-detected per line)
 python -m logsentinel scan --authlog /var/log/auth.log --year 2026 --out reports --formats md,json
@@ -106,16 +126,18 @@ With `--formats sarif`, findings land in GitHub code scanning as annotations.
 - **UTC-ish assumptions.** Odd-hours detection uses the timestamps in the log; if your server logs in a timezone nobody on it lives in, the "odd hours" are odd for nobody.
 - **Classic syslog has no year.** Pass `--year`, or December quietly lands in the wrong year and your windows go strange.
 - **Score is triage, not forensics.** Deductions are linear and uncorrelated; five low findings from one noisy cron host read the same as five low findings from five hosts. Read the findings table, not the number alone.
+- **The dashboard is for you, not your team.** Loopback only, no auth, no history: it re-scans one file on demand, and it does not persist anything.
 
 ## Changelog
 
+- **1.1.0** - `logsentinel serve`: a live loopback dashboard (score gauge, severity filter, evidence one click away), re-scanning the log on every request. `--host`/`--port`/`--refresh`/`--open`, loopback by default, no auth on purpose. 64 tests, including a live re-scan test that proves new log lines show up.
 - **1.0.0** - initial release: auth.log parser (classic syslog + rsyslog ISO, auto-detected per line), 8 detectors with configurable thresholds and tested negative cases, severity-weighted score (A-F), console/markdown/JSON/SARIF reports, `--min-score`/`--max-score` CI gates, deterministic synthetic attack-night generator. 49 tests.
 
 ## Roadmap
 
 - [ ] `journalctl` input (structured, no year guessing)
 - [ ] Multiple-file scans and `--baseline` diffing between runs (regressions become finding IDs)
-- [ ] `logsentinel serve` - the report as a local dashboard, like the red-team harness
+- [x] `logsentinel serve` - the report as a local dashboard, like the red-team harness
 - [ ] Per-user allowlists (`--allow deploy@203.0.113.5`) to silence known-good pairs
 - [ ] Windows EVTX input
 
