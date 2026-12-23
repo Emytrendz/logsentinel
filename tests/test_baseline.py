@@ -1,8 +1,8 @@
 """Baselines: a recurring scan should report what changed, not what it always says.
 
-These tests pin the three properties that make that trustworthy: ids are
-stable across runs, a missing baseline is not an error, and a corrupt one fails
-loudly instead of silently reporting everything as known.
+These tests pin the three properties that make that trustworthy: ids are stable
+across runs, a missing baseline is not an error, and a corrupt one fails loudly
+instead of silently reporting everything as known.
 """
 
 import json

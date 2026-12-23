@@ -35,6 +35,9 @@ DEFAULTS = {
     "spray_min_ips": 4,      # below this many sources it is a burst, not a spray
     "day_window_hours": 24,  # the patient-source window
     "day_min_failures": 60,  # one source, one day - above a 2-per-hour retry loop
+    "patient_window_min": 180,  # the same spray, slowed down
+    "patient_min_failures": 20,
+    "patient_min_ips": 6,    # slower evidence needs more sources to be worth a line
 }
 
 _EVIDENCE_CAP = 10
@@ -61,6 +64,16 @@ def _by_ip(events, kind):
         if e["kind"] == kind and e["src_ip"]:
             out.setdefault(e["src_ip"], []).append(e)
     return out
+
+
+def _widest_run(events, limit: _dt.timedelta) -> list[dict]:
+    """The longest run of events that fits inside ``limit`` (assumes sorted input)."""
+    best: list[dict] = []
+    for i, first in enumerate(events):
+        run = [e for e in events[i:] if e["ts"] - first["ts"] <= limit]
+        if len(run) > len(best):
+            best = run
+    return best
 
 
 def _burst(events, window_min: int, threshold: int) -> list[dict] | None:
@@ -256,11 +269,7 @@ def detect_distributed_failures(events, opts) -> list[dict]:
     findings = []
     limit = _dt.timedelta(minutes=window)
     for user, fails in by_user.items():
-        best: list[dict] = []
-        for i, first in enumerate(fails):
-            run = [e for e in fails[i:] if e["ts"] - first["ts"] <= limit]
-            if len(run) > len(best):
-                best = run
+        best = _widest_run(fails, limit)
         if len(best) < min_failures:
             continue
 
@@ -286,6 +295,67 @@ def detect_distributed_failures(events, opts) -> list[dict]:
             user, best,
             {"distinct_ips": len(per_source), "max_per_ip": max(per_source.values()),
              "top_sources": sorted(per_source.items(), key=lambda kv: -kv[1])[:5]}))
+    return findings
+
+
+def detect_patient_spray(events, opts) -> list[dict]:
+    """The same spray, run slower: many sources, one account, hours instead of minutes.
+
+    ``distributed_failures`` counts inside half an hour because a stuffing run is
+    fast. Slow it down and the shape survives while every window empties: ten
+    sources, one attempt each every 45 minutes, is 30 failures against `admin` in
+    90 minutes - not something a person does by accident, and invisible to a
+    30-minute count, a per-source burst, and a per-source day.
+
+    Slower evidence is weaker evidence, so this horizon asks for more of it: more
+    failures and more distinct sources than the fast one, and severity tops out at
+    high. Two stand-downs keep it honest - skip the account when the fast horizon
+    already fired (one story, one finding), and skip when a source actually bursts
+    (that is ``brute_force``'s).
+    """
+    window = opts["patient_window_min"]
+    min_failures = opts["patient_min_failures"]
+    min_ips = opts["patient_min_ips"]
+    fast_limit = _dt.timedelta(minutes=opts["spray_window_min"])
+    limit = _dt.timedelta(minutes=window)
+
+    by_user: dict[str, list[dict]] = {}
+    for e in events:
+        if e["kind"] in (AUTH_FAIL, INVALID_USER) and e["user"] and e["src_ip"]:
+            by_user.setdefault(e["user"], []).append(e)
+
+    findings = []
+    for user, fails in by_user.items():
+        best = _widest_run(fails, limit)
+        if len(best) < min_failures:
+            continue
+        by_source: dict[str, list[dict]] = {}
+        for e in best:
+            by_source.setdefault(e["src_ip"], []).append(e)
+        if len(by_source) < min_ips:
+            continue
+        fast = _widest_run(fails, fast_limit)
+        if len(fast) >= opts["spray_min_failures"] and \
+                len({e["src_ip"] for e in fast}) >= opts["spray_min_ips"]:
+            continue  # the fast horizon owns this account; do not say it twice
+        if any(_burst(evs, opts["window_min"], opts["fail_threshold"])
+               for evs in by_source.values()):
+            continue
+        # 1.5x, same as the patient source: a slow horizon escalates one step
+        # sooner than a burst's 2x, because "clearly not an accident" is as far as
+        # this evidence can honestly go.
+        severity = "high" if len(best) >= min_failures * 1.5 else "medium"
+        span = (best[-1]["ts"] - best[0]["ts"]).total_seconds() / 3600
+        findings.append(_finding(
+            f"slowspray-{user}", "patient_spray", severity,
+            f"{len(best)} failed passwords for {user} from {len(by_source)} IPs "
+            f"spread over {span:.1f}h - slowed-down credential stuffing",
+            user, best,
+            {"window_min": window, "failures": len(best),
+             "distinct_ips": len(by_source), "span_hours": round(span, 1),
+             "max_per_ip": max(len(v) for v in by_source.values()),
+             "top_sources": sorted(((k, len(v)) for k, v in by_source.items()),
+                                   key=lambda kv: -kv[1])[:5]}))
     return findings
 
 
@@ -338,6 +408,8 @@ DETECTORS = [
      "N failed passwords from one IP inside a sliding window"),
     ("distributed_failures", detect_distributed_failures,
      "many failures across many IPs against one account - credential stuffing"),
+    ("patient_spray", detect_patient_spray,
+     "many failures across many IPs against one account, spread over hours"),
     ("slow_spray", detect_slow_spray,
      "one source, steady failures across a whole day - patient guessing"),
     ("user_enumeration", detect_user_enumeration,

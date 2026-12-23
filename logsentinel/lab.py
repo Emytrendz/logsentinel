@@ -62,12 +62,13 @@ def generate(path, seed: int = 1337, year: int = 2026) -> Path:
 
     # ---- 02:11 the brute force -----------------------------------------
     t = 2 * 3600 + 11 * 60 + 3
-    for i in range(17):
+    users = ["deploy"] * 17
+    for i, user in enumerate(users):
         secs = t + i * 29  # 17 tries across ~8 minutes
         hh, mm, ss = secs // 3600, (secs % 3600) // 60, secs % 60
         lines.append(_line(f"{BASE}{hh:02d}:{mm:02d}:{ss:02d}.{i % 9}00000+00:00",
                            "sshd", nxt(),
-                           f"Failed password for deploy from 45.155.205.233 "
+                           f"Failed password for {user} from 45.155.205.233 "
                            f"port {41000 + i * 7} ssh2"))
 
     # ---- 02:20 the compromise ------------------------------------------
@@ -98,6 +99,7 @@ def generate(path, seed: int = 1337, year: int = 2026) -> Path:
     # ---- 03:00 the second IP: username fishing --------------------------
     fishing = ["guest", "test1", "admin1", "oracle", "postgres", "ubuntu",
                "git", "jenkins", "deploy1", "user", "backup"]
+    t = 3 * 3600 + 41
     for i, user in enumerate(fishing):
         secs = 3 * 3600 + 12 * 60 + i * 172  # spread over ~31 minutes
         hh, mm, ss = secs // 3600, (secs % 3600) // 60, secs % 60

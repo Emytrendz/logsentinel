@@ -45,7 +45,7 @@ nas-02,incident,odd_hours_login,4,1,0,0,1,0,92,A,True,False,quiet - nothing anom
 slow-drip,incident,-,99,1,0,1,0,0,85,B,False,False,minor anomalies - skim the lows
 rotate-all,incident,-,40,0,0,0,0,0,100,A,False,False,quiet - nothing anomalous
 enum-spread,incident,-,40,0,0,0,0,0,100,A,False,False,quiet - nothing anomalous
-patient-spray,incident,-,33,0,0,0,0,0,100,A,False,False,quiet - nothing anomalous
+patient-spray,incident,-,33,1,0,1,0,0,85,B,False,False,minor anomalies - skim the lows
 two-then-in,incident,-,8,1,0,0,0,1,97,A,False,False,quiet - nothing anomalous
 stolen-key,incident,-,6,1,0,0,0,1,97,A,False,False,quiet - nothing anomalous
 key-brute,incident,brute_force,33,1,1,0,0,0,75,B,True,False,minor anomalies - skim the lows

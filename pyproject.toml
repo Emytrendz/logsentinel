@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "logsentinel"
-version = "1.4.0"
+version = "1.5.0"
 description = "Detect attackers in Linux auth logs: brute force, success-after-fail compromises, root probes, user enumeration, sudo escalation. Zero dependencies, SARIF for CI."
 readme = "README.md"
 requires-python = ">=3.10"

@@ -614,13 +614,20 @@ def render_markdown(payload: dict) -> str:
             "`cron-retry` and `k8s-node` stay quiet. Its label here stays `expect=None` on "
             "purpose: the corpus records what was blind when it was written, and the closing "
             "section tracks what got fixed since.",
-            "2. **Rotating source *and* username defeats aggregation and enumeration at once.** "
+            "2. **A slow spray is a window problem, not a per-source problem.** "
+            "`patient-spray` (ten sources, one attempt each every 45 minutes) keeps the exact "
+            "shape of credential stuffing while every 30-minute window holds only one round - "
+            "ten failures, half of what `distributed_failures` wants. v1.5.0 widens the same "
+            "question to three hours and asks for more evidence in exchange: 20 failures across "
+            "6+ sources, high at 1.5x (85/B here). Slower evidence is weaker evidence, which is "
+            "why the long horizon needs *more* of it, not less.",
+            "3. **Rotating source *and* username defeats aggregation and enumeration at once.** "
             "`rotate-all` (40 addresses, 40 names, one try each) trips nothing, and "
             "`enum-spread` (40 invalid names over ten addresses) trips nothing either, because "
             "`user_enumeration` still counts per address. Grouping by account was the v1.2.0 "
             "fix; grouping by *campaign* is the next one, and it needs data this file does not "
             "have.",
-            "3. **A stolen key is quiet by construction.** `stolen-key` logs in successfully "
+            "4. **A stolen key is quiet by construction.** `stolen-key` logs in successfully "
             "from a new address with zero failures: the only trace is a low `new_source_ip`, "
             "which is also what a hotel produces (`dev-vm`). Two hosts, one finding, opposite "
             "meanings - which is exactly why the evidence lines exist and the score does not "
@@ -632,12 +639,12 @@ def render_markdown(payload: dict) -> str:
             "",
             "## Blind spots: open and closed", "",
             "The six hosts built to slip through are the honest measure of what this tool is "
-            "not. Their status, by version:", "",
+            "not. Their status, by version - two are now closed, four are still open:", "",
             "| Host | Blind spot | Status |", "| --- | --- | --- |",
             "| `slow-drip` | one source, steady failures across a day | **closed in 1.4.0** - "
             "`slow_spray` (85/B, high) |",
-            "| `patient-spray` | a spray slower than the 30-minute window | open - needs a "
-            "longer spray window, which then collides with `slow_spray` |",
+            "| `patient-spray` | a spray slower than the 30-minute window | **closed in 1.5.0** - "
+            "`patient_spray` (85/B, high) |",
             "| `rotate-all` | address *and* username rotate every attempt | open - needs "
             "campaign grouping across keys |",
             "| `enum-spread` | invalid usernames spread over many addresses | open - "

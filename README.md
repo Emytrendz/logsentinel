@@ -2,7 +2,7 @@
 
 # logsentinel
 
-**Detect the attacker in your auth logs with one command.** 10 detectors over Linux `auth.log` - brute force, distributed credential stuffing, patient single sources, success-after-fail compromises, root probes, username fishing, sudo escalation, odd-hours logins, first-time source IPs. Severity-weighted scoring, SARIF for CI, a live dashboard, and a built-in synthetic "night of the attack" generator so every number below is reproducible offline. Zero dependencies, reads plain files, nothing leaves your machine.
+**Detect the attacker in your auth logs with one command.** 11 detectors over Linux `auth.log` - brute force, distributed credential stuffing and its slowed-down cousin, patient single sources, success-after-fail compromises, root probes, username fishing, sudo escalation, odd-hours logins, first-time source IPs. Severity-weighted scoring, SARIF for CI, a live dashboard, and a built-in synthetic "night of the attack" generator so every number below is reproducible offline. Zero dependencies, reads plain files, nothing leaves your machine.
 
 ```bash
 python -m logsentinel scan --authlog /var/log/auth.log
@@ -58,7 +58,7 @@ warns about when you do).
 ```bash
 git clone https://github.com/Emytrendz/logsentinel.git && cd logsentinel
 python -m logsentinel lab --out attack-night.log        # synthetic attack, offline
-python -m logsentinel scan --authlog attack-night.log   # watch all 10 detectors fire
+python -m logsentinel scan --authlog attack-night.log   # watch all 11 detectors fire
 python -m logsentinel serve --authlog attack-night.log  # ... or open it as a dashboard
 
 # your real log (classic syslog or rsyslog ISO, auto-detected per line)
@@ -81,6 +81,7 @@ python -m logsentinel scan --authlog auth.log \
 | --- | --- | --- |
 | `brute_force` | N failed passwords from one IP inside a sliding window (8 in 10 min; critical at 2x) | high / critical |
 | `distributed_failures` | many failures across many IPs against **one account** (20+ from 4+ sources, 30 min), only when no single IP is big enough to be a burst - credential stuffing | high / critical |
+| `patient_spray` | a spray slowed to hours: 20+ failures against one account from 6+ sources in 180 min, high at 1.5x - the same shape as stuffing, just patient | medium / high |
 | `slow_spray` | one source accumulating failures across a whole day (60 in 24h; high at 1.5x), and only when no burst exists to explain them - patient guessing | medium / high |
 | `success_after_failures` | a login from an IP with enough recent failures (3) - the compromise signature | critical |
 | `root_login` | any SSH as `root` (refused = high, accepted = critical) | high / critical |
@@ -154,6 +155,7 @@ With `--formats sarif`, findings land in GitHub code scanning as annotations.
 - **Classic syslog has no year.** Pass `--year`, or December quietly lands in the wrong year and your windows go strange.
 - **Score is triage, not forensics.** Deductions are linear and uncorrelated; five low findings from one noisy cron host read the same as five low findings from five hosts. Read the findings table, not the number alone.
 - **Aggregation has a blind spot too.** `distributed_failures` groups by account; a spray that rotates both source *and* username - one attempt per pair - stays under every threshold here. That is a job for identity-provider logs, not a host auth log, and pretending otherwise would be the dishonest option.
+- **The long horizons trade precision for coverage.** `patient_spray` looks across three hours, so a shared-NAT office with one stale password can look like a campaign; it asks for six sources and twenty failures to limit that, and stays at medium below 1.5x. `slow_spray` has the mirror problem at one source.
 - **The day window is a blunt instrument too.** `slow_spray` catches a source that keeps guessing across 24 hours, but its default (60 a day) is set above what a retrying cron job produces (48 a day) - drop it and the noise comes back. It also cannot see a source that guesses *below* that line and succeeds, or that rotates addresses.
 - **Baselines hide drift by design.** A finding that was present at baseline time is never "new" again, even if it gets worse. Baseline the quiet, not the incident.
 - **The dashboard is for you, not your team.** Loopback only, no auth, no history: it re-scans one file on demand, and it does not persist anything.
@@ -180,8 +182,10 @@ fixes the expected answer *before* scanning, so a miss is countable:
 - **2/24 benign hosts raised a high or critical finding** (`cron-burst`: a deploy script
   retrying eight times in eight minutes; `typo-storm`: a human who forgot their password)
 - **6 incidents missed by their label** - campaigns that rotate both address and username,
-  a spray slower than the 30-minute window, a stolen key with no failures at all, and (until
-  v1.4.0) a patient single source, which `slow_spray` now catches at 85/B
+  invalid usernames spread across addresses, two failures then a hit, a stolen key with no
+  failures, and two that have since been closed: the patient single source (`slow_spray`,
+  v1.4.0) and the spray slower than 30 minutes (`patient_spray`, v1.5.0) - both now 85/B.
+  Labels stay as written: the scorecard records what was blind, not what got fixed
 
 It also found a real bug in the detector this section is about: `gray-zone` (90 failures,
 ten sources, nine each, over 24 minutes) scored 100/A on v1.2.0, because
@@ -192,6 +196,7 @@ ten sources, nine each, over 24 minutes) scored 100/A on v1.2.0, because
 
 ## Changelog
 
+- **1.5.0** - `patient_spray`: the same credential stuffing, run slower. Ten sources, one attempt each every 45 minutes is 30 failures against `admin` in 90 minutes - and every 30-minute window holds only a third of it, so `distributed_failures` saw nothing. The long horizon (180 min, 20 failures, 6+ sources) asks for *more* evidence because slow evidence is weak evidence, stands down when the fast horizon already fired for that account, and yields to `brute_force` on a real burst. `--patient-window-min` / `--patient-min-failures` / `--patient-min-ips`. Corpus: `patient-spray` 100/A to 85/B; two of six blind spots now closed. 122 tests.
 - **1.4.0** - `slow_spray`: one source, steady failures across a rolling day - the patient-source case that every burst detector is blind to by construction (96 failures, one every 15 minutes, scored 100/A). Fires at 60 per source per 24h, escalates at 1.5x, and stays silent when a real burst exists because `brute_force` already tells that story. Default set above the 48/day a two-per-hour retry loop produces. `--day-window-hours` / `--day-min-failures`. The fifty-place corpus's `slow-drip` goes 100/A to 85/B; five blind spots remain, listed by name in `simulations/results/fifty-places.md`. 110 tests.
 - **1.3.0** - fixed a hole in `distributed_failures`: it yielded to `brute_force` whenever a single source's *total* reached `fail_threshold`, even when that source never burst inside the burst window - so 90 failures against one account, nine per source over 24 minutes, scored 100/A. The yield now checks for an actual burst. Found by `simulations/fifty_places.py`, a 50-host *labelled* corpus (20/26 incidents caught, 2/24 false alarms, 6 documented blind spots). 98 tests.
 - **1.2.0** - `distributed_failures`: credential stuffing across many IPs against one account, the case per-IP detection cannot see (a ten-host experiment that scored a real spray 100/A is what shipped it). Baselines: `--write-baseline`, `--baseline`, `--max-new` for recurring scans, `"new"`/`"known"` in every report format, `NEW` badges in the dashboard. 96 tests.
@@ -205,6 +210,7 @@ ten sources, nine each, over 24 minutes) scored 100/A on v1.2.0, because
 - [ ] Multiple-file scans (`auth.log` plus rotated copies, one score)
 - [x] `logsentinel serve` - the report as a local dashboard, like the red-team harness
 - [x] Per-source daily rate (`--day-min-failures`), the patient-source case
+- [x] Longer-horizon spray (`--patient-window-min`), the slowed-down stuffing case
 - [ ] Campaign grouping for sprays that rotate address *and* username
 - [ ] Per-user allowlists (`--allow deploy@203.0.113.5`) to silence known-good pairs
 - [ ] Windows EVTX input

@@ -1,6 +1,6 @@
 {
-  "tool": "logsentinel 1.4.0",
-  "generated": "2026-12-23T19:52:57",
+  "tool": "logsentinel 1.5.0",
+  "generated": "2026-12-23T20:00:03",
   "places": [
     {
       "host": "web01",
@@ -1077,18 +1077,22 @@
       "expect": "-",
       "events": 33,
       "bytes": 3907,
-      "findings": 0,
+      "findings": 1,
       "critical": 0,
-      "high": 0,
+      "high": 1,
       "medium": 0,
       "low": 0,
-      "score": 100,
-      "grade": "A",
-      "verdict": "quiet - nothing anomalous",
-      "detectors": [],
+      "score": 85,
+      "grade": "B",
+      "verdict": "minor anomalies - skim the lows",
+      "detectors": [
+        "patient_spray"
+      ],
       "caught": false,
       "false_alarm": false,
-      "top": []
+      "top": [
+        "high: 30 failed passwords for admin from 10 IPs spread over 1.5h - slowed-down credential stuffing"
+      ]
     },
     {
       "host": "two-then-in",

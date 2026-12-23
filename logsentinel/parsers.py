@@ -59,6 +59,8 @@ def _timestamp_classic(mon: str, day: str, hh: str, mm: str, ss: str, year: int)
 
 def _timestamp_iso(stamp: str) -> _dt.datetime:
     stamp = stamp.replace("Z", "+00:00")
+    if len(stamp) == 25 and stamp[19] == ".":  # +02:00 style already handled by fromisoformat
+        pass
     text = stamp
     if len(text) > 6 and (text[-6] in "+-") and text[-3] != ":":
         text = text[:-2] + ":" + text[-2:]  # +0000 -> +00:00

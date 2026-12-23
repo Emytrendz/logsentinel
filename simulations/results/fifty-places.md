@@ -76,7 +76,7 @@ whole argument for labelling the corpus before scanning it.
 | `slow-drip` | 99 | 1 | 0/1/0/0 | **85** | B | incident | `-` | MISS |
 | `rotate-all` | 40 | 0 | 0/0/0/0 | **100** | A | incident | `-` | MISS |
 | `enum-spread` | 40 | 0 | 0/0/0/0 | **100** | A | incident | `-` | MISS |
-| `patient-spray` | 33 | 0 | 0/0/0/0 | **100** | A | incident | `-` | MISS |
+| `patient-spray` | 33 | 1 | 0/1/0/0 | **85** | B | incident | `-` | MISS |
 | `two-then-in` | 8 | 1 | 0/0/0/1 | **97** | A | incident | `-` | MISS |
 | `stolen-key` | 6 | 1 | 0/0/0/1 | **97** | A | incident | `-` | MISS |
 | `key-brute` | 33 | 1 | 1/0/0/0 | **75** | B | incident | `brute_force` | yes |
@@ -85,8 +85,8 @@ C/H/M/L = critical/high/medium/low findings. Score = 100 minus deductions (criti
 
 ## Grade distribution
 
-- **A**: 30 host(s)
-- **B**: 15 host(s)
+- **A**: 29 host(s)
+- **B**: 16 host(s)
 - **C**: 4 host(s)
 - **D**: 1 host(s)
 
@@ -102,7 +102,7 @@ C/H/M/L = critical/high/medium/low findings. Score = 100 minus deductions (criti
 - `slow-drip` - patient single source: 96 failures, one every 15 min. Findings: `slow_spray` (score 85, grade B).
 - `rotate-all` - 40 attempts, 40 addresses, 40 usernames, one each. Findings: nothing (score 100, grade A).
 - `enum-spread` - 40 invalid usernames across ten addresses, four each. Findings: nothing (score 100, grade A).
-- `patient-spray` - 30 failures, ten addresses, spread over 90 minutes. Findings: nothing (score 100, grade A).
+- `patient-spray` - 30 failures, ten addresses, spread over 90 minutes. Findings: `patient_spray` (score 85, grade B).
 - `two-then-in` - only two failures before the password landed. Findings: `new_source_ip` (score 97, grade A).
 - `stolen-key` - no failures at all: a valid key used from a new address. Findings: `new_source_ip` (score 97, grade A).
 
@@ -125,6 +125,7 @@ C/H/M/L = critical/high/medium/low findings. Score = 100 minus deductions (criti
 | --- | --- | --- |
 | `brute_force` | 6 | cron-burst, bastion01, bastion02, jenkins, ssh-gw, key-brute |
 | `distributed_failures` | 5 | mail-relay, gray-zone, file-server, sso-proxy, cache-02 |
+| `patient_spray` | 1 | patient-spray |
 | `slow_spray` | 1 | slow-drip |
 | `user_enumeration` | 2 | db-primary, ftp-old |
 | `success_after_failures` | 5 | typo-storm, bastion01, web02, postgres, laptop-02 |
@@ -139,19 +140,20 @@ C/H/M/L = critical/high/medium/low findings. Score = 100 minus deductions (criti
 The ten-host run found one blind spot (`mail-relay`) because the hosts were written one at a time, each from a story. Fifty forces the other method: label the outcome first, then look for the delta. Three classes showed up that a ten-host narrative would have missed.
 
 1. **A patient source needs a different window, not a smaller one.** `slow-drip` sends 96 failures all day from one address; no ten-minute window ever holds eight and no 30-minute spray window holds twenty, so on v1.3.0 it scored 100/A. The fix is not a lower threshold - that turns `cron-retry` (two failures an hour, 48 a day) into a page - it is a *day*-long window: v1.4.0's `slow_spray` fires at 60 failures from one source per rolling day, so `slow-drip` now reads 85/B while `cron-retry` and `k8s-node` stay quiet. Its label here stays `expect=None` on purpose: the corpus records what was blind when it was written, and the closing section tracks what got fixed since.
-2. **Rotating source *and* username defeats aggregation and enumeration at once.** `rotate-all` (40 addresses, 40 names, one try each) trips nothing, and `enum-spread` (40 invalid names over ten addresses) trips nothing either, because `user_enumeration` still counts per address. Grouping by account was the v1.2.0 fix; grouping by *campaign* is the next one, and it needs data this file does not have.
-3. **A stolen key is quiet by construction.** `stolen-key` logs in successfully from a new address with zero failures: the only trace is a low `new_source_ip`, which is also what a hotel produces (`dev-vm`). Two hosts, one finding, opposite meanings - which is exactly why the evidence lines exist and the score does not claim to resolve it.
+2. **A slow spray is a window problem, not a per-source problem.** `patient-spray` (ten sources, one attempt each every 45 minutes) keeps the exact shape of credential stuffing while every 30-minute window holds only one round - ten failures, half of what `distributed_failures` wants. v1.5.0 widens the same question to three hours and asks for more evidence in exchange: 20 failures across 6+ sources, high at 1.5x (85/B here). Slower evidence is weaker evidence, which is why the long horizon needs *more* of it, not less.
+3. **Rotating source *and* username defeats aggregation and enumeration at once.** `rotate-all` (40 addresses, 40 names, one try each) trips nothing, and `enum-spread` (40 invalid names over ten addresses) trips nothing either, because `user_enumeration` still counts per address. Grouping by account was the v1.2.0 fix; grouping by *campaign* is the next one, and it needs data this file does not have.
+4. **A stolen key is quiet by construction.** `stolen-key` logs in successfully from a new address with zero failures: the only trace is a low `new_source_ip`, which is also what a hotel produces (`dev-vm`). Two hosts, one finding, opposite meanings - which is exactly why the evidence lines exist and the score does not claim to resolve it.
 
 And one good surprise: `key-brute` - thirty failed *public-key* attempts, no passwords at all - is caught by `brute_force`. The parser treats `Failed publickey` as an auth failure, so the SSH key path is not the hole it looks like.
 
 ## Blind spots: open and closed
 
-The six hosts built to slip through are the honest measure of what this tool is not. Their status, by version:
+The six hosts built to slip through are the honest measure of what this tool is not. Their status, by version - two are now closed, four are still open:
 
 | Host | Blind spot | Status |
 | --- | --- | --- |
 | `slow-drip` | one source, steady failures across a day | **closed in 1.4.0** - `slow_spray` (85/B, high) |
-| `patient-spray` | a spray slower than the 30-minute window | open - needs a longer spray window, which then collides with `slow_spray` |
+| `patient-spray` | a spray slower than the 30-minute window | **closed in 1.5.0** - `patient_spray` (85/B, high) |
 | `rotate-all` | address *and* username rotate every attempt | open - needs campaign grouping across keys |
 | `enum-spread` | invalid usernames spread over many addresses | open - `user_enumeration` is still per address |
 | `two-then-in` | two failures then a hit | open - a threshold of 3, and lowering it is how typos become incidents |

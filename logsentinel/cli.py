@@ -33,6 +33,9 @@ def cmd_scan(args) -> int:
         "spray_window_min": args.spray_window_min,
         "spray_min_failures": args.spray_min_failures,
         "spray_min_ips": args.spray_min_ips,
+        "patient_window_min": args.patient_window_min,
+        "patient_min_failures": args.patient_min_failures,
+        "patient_min_ips": args.patient_min_ips,
         "day_window_hours": args.day_window_hours,
         "day_min_failures": args.day_min_failures,
     }
@@ -81,6 +84,7 @@ def cmd_list(args) -> int:
     say("  knobs: --window-min 10 | --fail-threshold 8 | --enum-threshold 10 | "
         "--success-after 3 | --sudo-fail-threshold 3 | --odd-start 0 --odd-end 5 | "
         "--spray-window-min 30 --spray-min-failures 20 --spray-min-ips 4 | "
+        "--patient-window-min 180 --patient-min-failures 24 --patient-min-ips 6 | "
         "--day-window-hours 24 --day-min-failures 60")
     say("")
     return 0
@@ -108,6 +112,9 @@ def cmd_serve(args) -> int:
         "spray_window_min": args.spray_window_min,
         "spray_min_failures": args.spray_min_failures,
         "spray_min_ips": args.spray_min_ips,
+        "patient_window_min": args.patient_window_min,
+        "patient_min_failures": args.patient_min_failures,
+        "patient_min_ips": args.patient_min_ips,
         "day_window_hours": args.day_window_hours,
         "day_min_failures": args.day_min_failures,
     }
@@ -170,6 +177,15 @@ def _add_scan_options(p: argparse.ArgumentParser) -> None:
                         f"(default {DEFAULTS['spray_min_failures']})")
     p.add_argument("--spray-min-ips", type=int, default=DEFAULTS["spray_min_ips"],
                    help=f"distinct source IPs a spray needs (default {DEFAULTS['spray_min_ips']})")
+    p.add_argument("--patient-window-min", type=int, default=DEFAULTS["patient_window_min"],
+                   help=f"window for the slowed-down spray (default {DEFAULTS['patient_window_min']})")
+    p.add_argument("--patient-min-failures", type=int,
+                   default=DEFAULTS["patient_min_failures"],
+                   help=f"failures across sources over that window "
+                        f"(default {DEFAULTS['patient_min_failures']})")
+    p.add_argument("--patient-min-ips", type=int, default=DEFAULTS["patient_min_ips"],
+                   help=f"distinct sources the slow spray needs "
+                        f"(default {DEFAULTS['patient_min_ips']})")
     p.add_argument("--day-window-hours", type=int, default=DEFAULTS["day_window_hours"],
                    help=f"window for the patient-source detector "
                         f"(default {DEFAULTS['day_window_hours']})")
