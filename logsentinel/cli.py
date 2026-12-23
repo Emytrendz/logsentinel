@@ -6,6 +6,7 @@ import argparse
 import sys
 
 from . import __version__
+from .baseline import annotate, load_ids, save
 from .detectors import DETECTORS, DEFAULTS, run_all
 from .lab import generate
 from .parsers import parse_file
@@ -29,20 +30,30 @@ def cmd_scan(args) -> int:
         "sudo_fail_threshold": args.sudo_fail_threshold,
         "odd_start": args.odd_start,
         "odd_end": args.odd_end,
+        "spray_window_min": args.spray_window_min,
+        "spray_min_failures": args.spray_min_failures,
+        "spray_min_ips": args.spray_min_ips,
     }
     events = parse_file(args.authlog, year=args.year)
     if not events:
         print(f"error: no auth events parsed from {args.authlog}", file=sys.stderr)
         return 2
     findings = run_all(events, options)
+    known = load_ids(args.baseline) if args.baseline else set()
+    new_count = annotate(findings, known)
     summary = summarize(events, findings)
-    meta = build_meta(args.authlog, {**options, "year": args.year})
+    summary["new"] = new_count
+    meta = build_meta(args.authlog, {**options, "year": args.year,
+                                     "baseline": args.baseline})
 
     say(render_console(events, findings, summary, meta))
     paths = write_reports(events, findings, summary, meta, args.out,
                           {f.strip() for f in args.formats.split(",") if f.strip()})
     for kind, path in paths.items():
         say(f"  {kind:<7} -> {path}")
+    if args.write_baseline:
+        saved = save(args.write_baseline, findings)
+        say(f"  baseline -> {saved}  ({len({f['id'] for f in findings})} id(s))")
     say("")
 
     if args.min_score is not None and summary["score"] < args.min_score:
@@ -53,6 +64,10 @@ def cmd_scan(args) -> int:
         print(f"\n  gate failed: score {summary['score']} > --max-score {args.max_score} "
               "(detections missed? thresholds too loose?)", file=sys.stderr)
         return 1
+    if args.max_new is not None and new_count > args.max_new:
+        print(f"\n  gate failed: {new_count} new finding(s) > --max-new {args.max_new}",
+              file=sys.stderr)
+        return 1
     return 0
 
 
@@ -62,7 +77,8 @@ def cmd_list(args) -> int:
         say(f"  {name:<24} {desc}")
     say("")
     say("  knobs: --window-min 10 | --fail-threshold 8 | --enum-threshold 10 | "
-        "--success-after 3 | --sudo-fail-threshold 3 | --odd-start 0 --odd-end 5")
+        "--success-after 3 | --sudo-fail-threshold 3 | --odd-start 0 --odd-end 5 | "
+        "--spray-window-min 30 --spray-min-failures 20 --spray-min-ips 4")
     say("")
     return 0
 
@@ -86,17 +102,26 @@ def cmd_serve(args) -> int:
         "sudo_fail_threshold": args.sudo_fail_threshold,
         "odd_start": args.odd_start,
         "odd_end": args.odd_end,
+        "spray_window_min": args.spray_window_min,
+        "spray_min_failures": args.spray_min_failures,
+        "spray_min_ips": args.spray_min_ips,
     }
     events = parse_file(args.authlog, year=args.year)
     if not events:
         print(f"error: no auth events parsed from {args.authlog}", file=sys.stderr)
         return 2
-    summary = summarize(events, run_all(events, options))
+    findings = run_all(events, options)
+    summary = summarize(events, findings)
+    if args.baseline:
+        summary["new"] = annotate(findings, load_ids(args.baseline))
 
     def ready(url: str, _server) -> None:
         say(f"  logsentinel {__version__}  |  {args.authlog}")
-        say(f"  serving  {url}  ({summary['score']}/100 grade {summary['grade']}, "
-            f"{summary['findings']} finding(s))")
+        line = (f"  serving  {url}  ({summary['score']}/100 grade {summary['grade']}, "
+                f"{summary['findings']} finding(s)")
+        if args.baseline:
+            line += f", {summary.get('new', 0)} new since baseline"
+        say(line + ")")
         say(f"  re-scans the log every {args.refresh}s - refresh the page to see new lines")
         if args.host not in ("127.0.0.1", "localhost", "::1"):
             say(f"  warning: bound to {args.host} - this serves the contents of an auth log")
@@ -109,7 +134,8 @@ def cmd_serve(args) -> int:
 
         threading.Timer(0.6, lambda: webbrowser.open(f"http://{args.host}:{args.port}")).start()
 
-    serve(args.authlog, args.host, args.port, options, args.year, args.refresh, ready)
+    serve(args.authlog, args.host, args.port, options, args.year, args.refresh, ready,
+          baseline=args.baseline)
     say("")
     return 0
 
@@ -132,6 +158,13 @@ def _add_scan_options(p: argparse.ArgumentParser) -> None:
                    help="odd-hours window start hour (default 0)")
     p.add_argument("--odd-end", type=int, default=DEFAULTS["odd_end"],
                    help="odd-hours window end hour, exclusive (default 5)")
+    p.add_argument("--spray-window-min", type=int, default=DEFAULTS["spray_window_min"],
+                   help=f"window for distributed failures (default {DEFAULTS['spray_window_min']})")
+    p.add_argument("--spray-min-failures", type=int, default=DEFAULTS["spray_min_failures"],
+                   help=f"failures across sources that count as a spray "
+                        f"(default {DEFAULTS['spray_min_failures']})")
+    p.add_argument("--spray-min-ips", type=int, default=DEFAULTS["spray_min_ips"],
+                   help=f"distinct source IPs a spray needs (default {DEFAULTS['spray_min_ips']})")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -151,6 +184,11 @@ def build_parser() -> argparse.ArgumentParser:
                    "(gate a log that should be quiet)")
     s.add_argument("--max-score", type=int, help="exit 1 if score is above this "
                    "(assert detections fire on a known-attack log)")
+    s.add_argument("--baseline", help="findings from a previous run; current ones get "
+                   "marked new or known")
+    s.add_argument("--write-baseline", help="write this run's finding ids as a baseline")
+    s.add_argument("--max-new", type=int, help="exit 1 if more than this many findings "
+                   "are new since --baseline (recurring scans, without the noise)")
     s.set_defaults(func=cmd_scan)
 
     l = sub.add_parser("list", help="list the detectors")
@@ -165,6 +203,8 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument("--refresh", type=int, default=5,
                    help="seconds between log re-scans (default 5)")
     d.add_argument("--open", action="store_true", help="open the dashboard in a browser")
+    d.add_argument("--baseline", help="mark findings already in this baseline as known, "
+                   "so the page highlights what changed")
     d.set_defaults(func=cmd_serve)
 
     g = sub.add_parser("lab", help="generate the synthetic attack-night log")
